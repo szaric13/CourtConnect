@@ -1,0 +1,33 @@
+# Adds HTTPS with automatic certificates. DOMAIN must point to this server:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, for example courtconnect.example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+  frontend:
+    ports: !reset []
+
+  backend:
+    environment:
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+
+  postgres:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+volumes:
+  caddy_data:
