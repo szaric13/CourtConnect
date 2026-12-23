@@ -50,4 +50,29 @@ class AuthIntegrationTest extends IntegrationTest {
         post("/api/auth/login", "not-a-jwt", Map.of("username", "ana", "password", PASSWORD))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void usernamesAreUniqueIgnoringCase() throws Exception {
+        register("ana");
+
+        post("/api/auth/register", null, Map.of(
+                "username", "ANA", "password", PASSWORD, "email", "other@example.com"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void repeatedFailuresBlockLoginForThatAccountOnly() throws Exception {
+        register("ana");
+        register("luka");
+
+        for (int i = 0; i < LoginRateLimiter.MAX_FAILURES_PER_ACCOUNT; i++) {
+            post("/api/auth/login", null, Map.of("username", "ana", "password", "wrong"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        post("/api/auth/login", null, Map.of("username", "ana", "password", PASSWORD))
+                .andExpect(status().isTooManyRequests());
+        post("/api/auth/login", null, Map.of("username", "luka", "password", PASSWORD))
+                .andExpect(status().isOk());
+    }
 }

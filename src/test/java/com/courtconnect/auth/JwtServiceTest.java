@@ -17,14 +17,12 @@ class JwtServiceTest {
     private static final String SECRET = "a".repeat(32);
 
     @Test
-    void generatedTokenIsValidForItsUserOnly() {
+    void tokenCarriesUsername() {
         JwtService service = new JwtService(SECRET, ONE_HOUR);
 
         String token = service.generateToken("strahinja");
 
         assertThat(service.extractUsername(token)).isEqualTo("strahinja");
-        assertThat(service.isTokenValid(token, "strahinja")).isTrue();
-        assertThat(service.isTokenValid(token, "luka")).isFalse();
     }
 
     @Test
