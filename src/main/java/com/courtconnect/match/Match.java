@@ -80,7 +80,7 @@ public class Match {
         requireNotStarted();
         MatchParticipant participant = participant(user);
         if (isCreator(user)) {
-            throw ApiException.conflict("Creator cannot leave the match");
+            throw ApiException.conflict("Creator cannot leave the match, cancel it instead");
         }
         participants.remove(participant);
         if (participants.size() < playersNeeded) {
@@ -90,7 +90,12 @@ public class Match {
 
     public void assignTeam(User user, Team team) {
         requireNotStarted();
-        participant(user).setTeam(team);
+        MatchParticipant participant = participant(user);
+        long others = participants.stream().filter(p -> p != participant && p.getTeam() == team).count();
+        if (others >= maxTeamSize()) {
+            throw ApiException.conflict("Team " + team + " is full");
+        }
+        participant.setTeam(team);
     }
 
     /** The match goes live once it is full and every player has a team and is ready. */
@@ -107,7 +112,9 @@ public class Match {
         }
     }
 
-    public void addScore(Team team, int points) {
+    /** The creator keeps the score, so two players cannot enter the same basket. */
+    public void addScore(User scorekeeper, Team team, int points) {
+        requireCreator(scorekeeper);
         requireLive();
         if (team == Team.A) {
             scoreTeamA += points;
@@ -116,9 +123,18 @@ public class Match {
         }
     }
 
-    public void finish() {
+    public void finish(User user) {
+        requireCreator(user);
         requireLive();
         status = MatchStatus.FINISHED;
+    }
+
+    public void cancel(User user) {
+        requireCreator(user);
+        if (status == MatchStatus.FINISHED || status == MatchStatus.CANCELLED) {
+            throw ApiException.conflict("Match has already ended");
+        }
+        status = MatchStatus.CANCELLED;
     }
 
     public boolean isParticipant(User user) {
@@ -134,6 +150,17 @@ public class Match {
 
     private boolean isCreator(User user) {
         return creator.getId().equals(user.getId());
+    }
+
+    /** With an odd number of players one team has one more. */
+    private int maxTeamSize() {
+        return (playersNeeded + 1) / 2;
+    }
+
+    private void requireCreator(User user) {
+        if (!isCreator(user)) {
+            throw ApiException.forbidden("Only the match creator can do this");
+        }
     }
 
     private void requireNotStarted() {

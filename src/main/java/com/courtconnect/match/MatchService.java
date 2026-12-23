@@ -60,7 +60,7 @@ public class MatchService {
     @Transactional
     public ScoreUpdateResponse addScore(Long id, ScoreUpdateRequest request, String username) {
         Match match = findMatch(id);
-        match.addScore(request.getTeam(), request.getPoints());
+        match.addScore(findUser(username), request.getTeam(), request.getPoints());
 
         ScoreUpdateResponse response = ScoreUpdateResponse.builder()
                 .team(request.getTeam())
@@ -77,9 +77,14 @@ public class MatchService {
     @Transactional
     public MatchResponse finishMatch(Long id, String username) {
         return change(id, username, (match, user) -> {
-            match.finish();
+            match.finish(user);
             updateStats(match);
         });
+    }
+
+    @Transactional
+    public MatchResponse cancelMatch(Long id, String username) {
+        return change(id, username, Match::cancel);
     }
 
     /** Applies a change and sends the new state to everyone watching the match. */
