@@ -1,0 +1,90 @@
+package com.courtconnect;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
+
+import java.util.Map;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Runs the whole application against real PostgreSQL and Redis containers.
+ * The containers are shared by all test classes and removed when the JVM exits.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureMockMvc
+public abstract class IntegrationTest {
+
+    protected static final String PASSWORD = "correct-horse-1";
+
+    @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+
+    @ServiceConnection(name = "redis")
+    static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+
+    static {
+        POSTGRES.start();
+        REDIS.start();
+    }
+
+    @Autowired
+    protected MockMvc mockMvc;
+    @Autowired
+    protected ObjectMapper objectMapper;
+    @Autowired
+    protected JdbcTemplate jdbc;
+
+    @BeforeEach
+    void cleanDatabase() {
+        jdbc.execute("TRUNCATE users, matches RESTART IDENTITY CASCADE");
+    }
+
+    /** Registers a user and returns their token. */
+    protected String register(String username) throws Exception {
+        return json(send(HttpMethod.POST, "/api/auth/register", null, Map.of(
+                "username", username, "password", PASSWORD, "email", username + "@example.com"))
+                .andExpect(status().is2xxSuccessful())).get("token").asText();
+    }
+
+    protected ResultActions get(String path, String token) throws Exception {
+        return send(HttpMethod.GET, path, token, null);
+    }
+
+    protected ResultActions post(String path, String token) throws Exception {
+        return send(HttpMethod.POST, path, token, null);
+    }
+
+    protected ResultActions post(String path, String token, Object body) throws Exception {
+        return send(HttpMethod.POST, path, token, body);
+    }
+
+    protected ResultActions send(HttpMethod method, String path, String token, Object body) throws Exception {
+        MockHttpServletRequestBuilder builder = request(method, path);
+        if (token != null) {
+            builder.header("Authorization", "Bearer " + token);
+        }
+        if (body != null) {
+            builder.contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body));
+        }
+        return mockMvc.perform(builder);
+    }
+
+    protected JsonNode json(ResultActions result) throws Exception {
+        return objectMapper.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+}
