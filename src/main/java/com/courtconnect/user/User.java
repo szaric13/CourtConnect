@@ -31,8 +31,21 @@ public class User implements UserDetails {
     @Enumerated(EnumType.STRING)
     private Position position;
     private Integer heightCm;
+
+    // Statistics are written only by PlayerStatsService. Hibernate must not update them,
+    // or saving a profile could overwrite newer values.
+    @Column(nullable = false, updatable = false)
     private Double rating = 0.0;
+    @Column(nullable = false, updatable = false)
     private Integer gamesPlayed = 0;
+    @Column(nullable = false, updatable = false)
+    private Integer wins = 0;
+    @Column(nullable = false, updatable = false)
+    private Integer draws = 0;
+    @Column(nullable = false, updatable = false)
+    private Integer losses = 0;
+    @Column(nullable = false, updatable = false)
+    private Integer totalPoints = 0;
 
     // UserDetails metode
     @Override
@@ -69,8 +82,4 @@ public class User implements UserDetails {
     public boolean isEnabled() {
         return true;
     }
-
-    private Integer wins = 0;
-    private Integer losses = 0;
-    private Integer totalPoints = 0;
 }

@@ -13,6 +13,7 @@ public class PlayerStatsResponse {
     private Double rating;
     private Integer gamesPlayed;
     private Integer wins;
+    private Integer draws;
     private Integer losses;
     private Integer totalPoints;
 }

@@ -2,6 +2,7 @@ package com.courtconnect.match;
 
 import com.courtconnect.exception.ApiException;
 import com.courtconnect.match.dto.*;
+import com.courtconnect.user.PlayerStatsService;
 import com.courtconnect.user.User;
 import com.courtconnect.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final UserRepository userRepository;
     private final ScoreEventRepository scoreEventRepository;
+    private final PlayerStatsService playerStatsService;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
@@ -94,7 +96,8 @@ public class MatchService {
     public MatchResponse finishMatch(Long id, String username) {
         return change(id, username, (match, user) -> {
             match.finish(user);
-            updateStats(match);
+            matchRepository.flush();
+            playerStatsService.recalculateForMatch(id);
         });
     }
 
@@ -110,23 +113,6 @@ public class MatchService {
         MatchResponse response = MatchMapper.toResponse(match);
         messagingTemplate.convertAndSend("/topic/match/" + id, response);
         return response;
-    }
-
-    private void updateStats(Match match) {
-        int difference = match.getScoreTeamA() - match.getScoreTeamB();
-        for (MatchParticipant participant : match.getParticipants()) {
-            User user = participant.getUser();
-            boolean teamA = participant.getTeam() == Team.A;
-            user.setGamesPlayed(user.getGamesPlayed() + 1);
-            user.setTotalPoints(user.getTotalPoints() + (teamA ? match.getScoreTeamA() : match.getScoreTeamB()));
-            if (difference != 0) {
-                if (teamA == difference > 0) {
-                    user.setWins(user.getWins() + 1);
-                } else {
-                    user.setLosses(user.getLosses() + 1);
-                }
-            }
-        }
     }
 
     /** Every change must start here; see MatchRepository#findByIdForUpdate. */
