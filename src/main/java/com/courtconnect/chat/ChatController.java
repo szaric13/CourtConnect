@@ -2,69 +2,48 @@ package com.courtconnect.chat;
 
 import com.courtconnect.chat.dto.ChatMessageRequest;
 import com.courtconnect.chat.dto.ChatMessageResponse;
-import com.courtconnect.match.Match;
-import com.courtconnect.match.MatchRepository;
-import com.courtconnect.user.User;
-import com.courtconnect.user.UserRepository;
 import com.courtconnect.exception.ApiException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.stereotype.Controller;
+import org.springframework.messaging.handler.annotation.support.MethodArgumentNotValidException;
+import org.springframework.messaging.simp.annotation.SendToUser;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
-@Controller
+@RestController
 @RequiredArgsConstructor
 public class ChatController {
 
-    private final ChatMessageRepository chatMessageRepository;
-    private final UserRepository userRepository;
-    private final MatchRepository matchRepository;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final ChatService chatService;
 
     @MessageMapping("/chat.sendMessage")
-    public void sendMessage(@Payload ChatMessageRequest request, Principal principal) {
-        String username = principal.getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> ApiException.notFound("User not found"));
-        Match match = matchRepository.findById(request.getMatchId())
-                .orElseThrow(() -> ApiException.notFound("Match not found"));
-
-        ChatMessage message = new ChatMessage();
-        message.setMatch(match);
-        message.setUser(user);
-        message.setContent(request.getContent());
-        chatMessageRepository.save(message);
-
-        ChatMessageResponse response = ChatMessageResponse.builder()
-                .id(message.getId())
-                .username(username)
-                .content(request.getContent())
-                .timestamp(message.getTimestamp())
-                .build();
-
-        messagingTemplate.convertAndSend("/topic/match/" + match.getId() + "/chat", response);
+    public void sendMessage(@Valid @Payload ChatMessageRequest request, Principal principal) {
+        chatService.sendMessage(request, principal.getName());
     }
-    @GetMapping("/api/matches/{matchId}/chat/history")
-    public ResponseEntity<List<ChatMessageResponse>> getChatHistory(@PathVariable Long matchId) {
-        List<ChatMessageResponse> history = chatMessageRepository
-                .findByMatchIdOrderByTimestampAsc(matchId)
-                .stream()
-                .map(msg -> ChatMessageResponse.builder()
-                        .id(msg.getId())
-                        .username(msg.getUser().getUsername())
-                        .content(msg.getContent())
-                        .timestamp(msg.getTimestamp())
-                        .build())
-                .collect(Collectors.toList());
 
-        return ResponseEntity.ok(history);
+    @GetMapping("/api/matches/{matchId}/chat/history")
+    public List<ChatMessageResponse> getChatHistory(@PathVariable Long matchId, Authentication authentication) {
+        return chatService.getHistory(matchId, authentication.getName());
+    }
+
+    @MessageExceptionHandler(ApiException.class)
+    @SendToUser(destinations = "/queue/errors", broadcast = false)
+    public Map<String, String> handleApiException(ApiException ex) {
+        return Map.of("message", ex.getMessage());
+    }
+
+    @MessageExceptionHandler(MethodArgumentNotValidException.class)
+    @SendToUser(destinations = "/queue/errors", broadcast = false)
+    public Map<String, String> handleInvalidMessage() {
+        return Map.of("message", "Message must have 1 to 500 characters");
     }
 }

@@ -70,6 +70,14 @@ public abstract class IntegrationTest {
                 .andExpect(status().is2xxSuccessful())).get("token").asText();
     }
 
+    /** Creates a match and returns its path, for example /api/matches/1. */
+    protected String createMatch(String token, int playersNeeded) throws Exception {
+        return "/api/matches/" + json(post("/api/matches", token, Map.of(
+                "court", "Kalemegdan", "dateTime", "2099-07-20T18:00:00Z",
+                "playersNeeded", playersNeeded, "skillLevel", "INTERMEDIATE"))
+                .andExpect(status().is2xxSuccessful())).get("id").asLong();
+    }
+
     protected ResultActions get(String path, String token) throws Exception {
         return send(HttpMethod.GET, path, token, null);
     }
