@@ -1,7 +1,9 @@
 package com.courtconnect.config;
 
-import com.courtconnect.auth.WebSocketAuthInterceptor;
+import com.courtconnect.realtime.StompErrorHandler;
+import com.courtconnect.realtime.StompSecurityInterceptor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -14,23 +16,28 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @RequiredArgsConstructor
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
+    private final StompSecurityInterceptor securityInterceptor;
+    private final StompErrorHandler errorHandler;
 
-    private final WebSocketAuthInterceptor webSocketAuthInterceptor;
+    @Value("${courtconnect.cors.allowed-origins}")
+    private String[] allowedOrigins;
+
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic");   // klijenti slušaju /topic/**
+        registry.enableSimpleBroker("/topic", "/queue");   // klijenti slušaju /topic/** i /user/queue/**
         registry.setApplicationDestinationPrefixes("/app");  // poruke ka serveru idu na /app/**
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        registry.setErrorHandler(errorHandler);
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*")
+                .setAllowedOrigins(allowedOrigins)
                 .withSockJS();   // fallback za browsere bez WebSocket podrške
     }
 
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
-        registration.interceptors(webSocketAuthInterceptor);
+        registration.interceptors(securityInterceptor);
     }
 }
