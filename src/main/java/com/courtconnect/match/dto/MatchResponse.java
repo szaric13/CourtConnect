@@ -22,4 +22,5 @@ public class MatchResponse {
     private List<ParticipantResponse> participants;
     private Integer scoreTeamA;
     private Integer scoreTeamB;
+    private long revision;
 }

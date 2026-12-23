@@ -4,9 +4,10 @@ import com.courtconnect.chat.dto.ChatMessageRequest;
 import com.courtconnect.chat.dto.ChatMessageResponse;
 import com.courtconnect.exception.ApiException;
 import com.courtconnect.match.MatchRepository;
+import com.courtconnect.realtime.RealtimeMessage;
 import com.courtconnect.user.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +20,7 @@ public class ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final UserRepository userRepository;
     private final MatchRepository matchRepository;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void sendMessage(ChatMessageRequest request, String username) {
@@ -32,7 +33,7 @@ public class ChatService {
         message.setContent(request.getContent().strip());
         chatMessageRepository.save(message);
 
-        messagingTemplate.convertAndSend("/topic/match/" + request.getMatchId() + "/chat", toResponse(message));
+        events.publishEvent(RealtimeMessage.chat(request.getMatchId(), toResponse(message)));
     }
 
     /** The latest messages, oldest first. */

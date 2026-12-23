@@ -3,13 +3,14 @@ package com.courtconnect.match;
 import com.courtconnect.common.PageResponse;
 import com.courtconnect.exception.ApiException;
 import com.courtconnect.match.dto.*;
+import com.courtconnect.realtime.RealtimeMessage;
 import com.courtconnect.user.PlayerStatsService;
 import com.courtconnect.user.User;
 import com.courtconnect.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +25,7 @@ public class MatchService {
     private final UserRepository userRepository;
     private final ScoreEventRepository scoreEventRepository;
     private final PlayerStatsService playerStatsService;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public MatchResponse createMatch(MatchCreateRequest request, String username) {
@@ -92,9 +93,11 @@ public class MatchService {
     }
 
     private ScoreUpdateResponse publishScore(ScoreUpdateResponse.Type type, Match match, ScoreEvent event) {
+        match.nextRevision();
         ScoreUpdateResponse update = new ScoreUpdateResponse(
-                type, MatchMapper.toResponse(event), match.getScoreTeamA(), match.getScoreTeamB());
-        messagingTemplate.convertAndSend("/topic/match/" + match.getId() + "/score", update);
+                type, MatchMapper.toResponse(event), match.getScoreTeamA(), match.getScoreTeamB(),
+                match.getRevision());
+        events.publishEvent(RealtimeMessage.score(match.getId(), update));
         return update;
     }
 
@@ -116,8 +119,9 @@ public class MatchService {
     private MatchResponse change(Long id, String username, BiConsumer<Match, User> action) {
         Match match = lockMatch(id);
         action.accept(match, findUser(username));
+        match.nextRevision();
         MatchResponse response = MatchMapper.toResponse(match);
-        messagingTemplate.convertAndSend("/topic/match/" + id, response);
+        events.publishEvent(RealtimeMessage.match(id, response));
         return response;
     }
 
