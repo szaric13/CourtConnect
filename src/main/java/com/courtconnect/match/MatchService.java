@@ -1,11 +1,14 @@
 package com.courtconnect.match;
 
+import com.courtconnect.common.PageResponse;
 import com.courtconnect.exception.ApiException;
 import com.courtconnect.match.dto.*;
 import com.courtconnect.user.PlayerStatsService;
 import com.courtconnect.user.User;
 import com.courtconnect.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,8 +34,11 @@ public class MatchService {
     }
 
     @Transactional(readOnly = true)
-    public List<MatchListResponse> getAllMatches() {
-        return matchRepository.findAll().stream().map(MatchMapper::toListResponse).toList();
+    public PageResponse<MatchListResponse> findMatches(MatchFilter filter, int page, int size,
+                                                       Sort.Direction order) {
+        PageRequest request = PageRequest.of(page, size, Sort.by(order, "dateTime", "id"));
+        return PageResponse.of(matchRepository.findAll(filter.toSpecification(), request)
+                .map(MatchMapper::toListResponse));
     }
 
     @Transactional(readOnly = true)

@@ -3,6 +3,7 @@ package com.courtconnect.user;
 import com.courtconnect.common.PageResponse;
 import com.courtconnect.exception.ApiException;
 import com.courtconnect.user.dto.PlayerStatsResponse;
+import com.courtconnect.user.dto.ProfileUpdateRequest;
 import com.courtconnect.user.dto.RankingResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,6 +24,14 @@ public class UserService {
 
     public PlayerStatsResponse getStats(String username) {
         return toStats(findUser(username));
+    }
+
+    @Transactional
+    public PlayerStatsResponse updateProfile(String username, ProfileUpdateRequest request) {
+        User user = findUser(username);
+        user.setPosition(request.position());
+        user.setHeightCm(request.heightCm());
+        return toStats(user);
     }
 
     /** Players with at least one finished match, best first. */
