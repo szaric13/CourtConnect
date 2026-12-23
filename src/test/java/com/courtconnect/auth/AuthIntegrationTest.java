@@ -3,9 +3,12 @@ package com.courtconnect.auth;
 import com.courtconnect.IntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.MediaType;
+
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,7 +36,18 @@ class AuthIntegrationTest extends IntegrationTest {
 
     @Test
     void protectedRouteRejectsMissingAndInvalidToken() throws Exception {
-        get("/api/matches", null).andExpect(status().is4xxClientError());
-        get("/api/users/ranking", null).andExpect(status().is4xxClientError());
+        for (String token : new String[]{null, "not-a-jwt"}) {
+            get("/api/matches", token)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+    }
+
+    @Test
+    void staleTokenDoesNotBlockLogin() throws Exception {
+        register("ana");
+
+        post("/api/auth/login", "not-a-jwt", Map.of("username", "ana", "password", PASSWORD))
+                .andExpect(status().isOk());
     }
 }

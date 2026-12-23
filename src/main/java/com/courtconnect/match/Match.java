@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -23,13 +23,14 @@ public class Match {
     private String court;
 
     @Column(nullable = false)
-    private LocalDateTime dateTime;
+    private Instant dateTime;
 
     @Column(nullable = false)
     private Integer playersNeeded;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String skillLevel;   // Beginner, Intermediate, Advanced
+    private SkillLevel skillLevel;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -1,6 +1,7 @@
 package com.courtconnect.config;
 
 import com.courtconnect.auth.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -30,6 +31,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UserDetailsService userDetailsService;
+    private final ProblemDetailSecurityHandler problemDetailSecurityHandler;
 
     @Value("${courtconnect.cors.allowed-origins}")
     private List<String> allowedOrigins;
@@ -57,7 +59,11 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))   // ✅ CORS uključen
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(problemDetailSecurityHandler)
+                        .accessDeniedHandler(problemDetailSecurityHandler))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/auth/**", "/ws/**").permitAll()   // ✅ Javne rute
                         .anyRequest().authenticated()
                 )

@@ -16,7 +16,7 @@ class MatchFlowIntegrationTest extends IntegrationTest {
         String luka = register("luka");
 
         String match = "/api/matches/" + json(post("/api/matches", ana, Map.of(
-                "court", "Kalemegdan", "dateTime", "2099-07-20T18:00:00",
+                "court", "Kalemegdan", "dateTime", "2099-07-20T18:00:00Z",
                 "playersNeeded", 2, "skillLevel", "Intermediate"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("OPEN"))).get("id").asLong();

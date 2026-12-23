@@ -28,7 +28,8 @@ public class User implements UserDetails {
     @Column(nullable = false, unique = true)
     private String email;
 
-    private String position;
+    @Enumerated(EnumType.STRING)
+    private Position position;
     private Integer heightCm;
     private Double rating = 0.0;
     private Integer gamesPlayed = 0;

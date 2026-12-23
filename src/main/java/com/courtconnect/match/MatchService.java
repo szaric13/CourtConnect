@@ -3,6 +3,7 @@ package com.courtconnect.match;
 import com.courtconnect.match.dto.*;
 import com.courtconnect.user.User;
 import com.courtconnect.user.UserRepository;
+import com.courtconnect.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,7 @@ public class MatchService {
     @Transactional
     public MatchResponse createMatch(MatchCreateRequest request, String username) {
         User creator = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         Match match = new Match();
         match.setCourt(request.getCourt());
@@ -49,22 +50,22 @@ public class MatchService {
     @Transactional(readOnly = true)
     public MatchResponse getMatch(Long id) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
         return mapToMatchResponse(match);
     }
 
     @Transactional
     public MatchResponse joinMatch(Long id, String username) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         if (match.getStatus() != MatchStatus.OPEN) {
-            throw new RuntimeException("Match is not open for joining");
+            throw ApiException.conflict("Match is not open for joining");
         }
         if (match.getParticipants().contains(user)) {
-            throw new RuntimeException("User already in match");
+            throw ApiException.conflict("User already in match");
         }
 
         match.getParticipants().add(user);
@@ -80,15 +81,15 @@ public class MatchService {
     @Transactional
     public MatchResponse leaveMatch(Long id, String username) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         if (!match.getParticipants().contains(user)) {
-            throw new RuntimeException("User not in match");
+            throw ApiException.conflict("User not in match");
         }
         if (match.getCreator().equals(user)) {
-            throw new RuntimeException("Creator cannot leave match, delete it instead");
+            throw ApiException.conflict("Creator cannot leave match, delete it instead");
         }
 
         match.getParticipants().remove(user);
@@ -104,12 +105,12 @@ public class MatchService {
     @Transactional
     public MatchResponse assignTeam(Long id, String team, String username) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         if (match.getStatus() != MatchStatus.OPEN && match.getStatus() != MatchStatus.FULL) {
-            throw new RuntimeException("Match already started");
+            throw ApiException.conflict("Match already started");
         }
 
         // Ukloni igrača iz oba tima, pa dodaj u izabrani
@@ -120,7 +121,7 @@ public class MatchService {
         } else if ("B".equalsIgnoreCase(team)) {
             match.getTeamB().add(user);
         } else {
-            throw new RuntimeException("Invalid team");
+            throw ApiException.badRequest("Invalid team");
         }
 
         match = matchRepository.save(match);
@@ -131,12 +132,12 @@ public class MatchService {
     @Transactional
     public MatchResponse toggleReady(Long id, String username) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         if (match.getStatus() != MatchStatus.OPEN && match.getStatus() != MatchStatus.FULL) {
-            throw new RuntimeException("Match already started");
+            throw ApiException.conflict("Match already started");
         }
 
         if (match.getTeamA().contains(user)) {
@@ -144,7 +145,7 @@ public class MatchService {
         } else if (match.getTeamB().contains(user)) {
             match.setTeamBReady(!match.getTeamBReady());
         } else {
-            throw new RuntimeException("User not in any team");
+            throw ApiException.conflict("User not in any team");
         }
 
         // ✅ Kada su oba tima spremna, meč prelazi u LIVE
@@ -160,12 +161,12 @@ public class MatchService {
     @Transactional
     public ScoreUpdateResponse addScore(Long id, ScoreUpdateRequest request, String username) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         if (match.getStatus() != MatchStatus.LIVE) {
-            throw new RuntimeException("Match is not live");
+            throw ApiException.conflict("Match is not live");
         }
 
         if ("A".equalsIgnoreCase(request.getTeam())) {
@@ -173,7 +174,7 @@ public class MatchService {
         } else if ("B".equalsIgnoreCase(request.getTeam())) {
             match.setScoreTeamB(match.getScoreTeamB() + request.getPoints());
         } else {
-            throw new RuntimeException("Invalid team");
+            throw ApiException.badRequest("Invalid team");
         }
 
         match = matchRepository.save(match);
@@ -241,11 +242,11 @@ public class MatchService {
     @Transactional
     public MatchResponse finishMatch(Long id, String username) {
         Match match = matchRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
 
         // Provera da li je meč LIVE (ili FULL ako nije ni počeo?)
         if (match.getStatus() != MatchStatus.LIVE) {
-            throw new RuntimeException("Match is not live, cannot finish");
+            throw ApiException.conflict("Match is not live, cannot finish");
         }
 
         // Odredi pobednika

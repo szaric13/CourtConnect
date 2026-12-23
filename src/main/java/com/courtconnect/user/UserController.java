@@ -1,6 +1,7 @@
 package com.courtconnect.user;
 
 import com.courtconnect.user.dto.PlayerStatsResponse;
+import com.courtconnect.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class UserController {
     @GetMapping("/{username}/stats")
     public ResponseEntity<PlayerStatsResponse> getPlayerStats(@PathVariable String username) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
 
         return ResponseEntity.ok(mapToPlayerStats(user));
     }

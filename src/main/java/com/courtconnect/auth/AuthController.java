@@ -2,6 +2,7 @@ package com.courtconnect.auth;
 
 import com.courtconnect.auth.dto.*;
 
+import com.courtconnect.exception.ApiException;
 import com.courtconnect.user.User;
 import com.courtconnect.user.UserRepository;
 import jakarta.validation.Valid;
@@ -20,6 +21,13 @@ public class AuthController {
 
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw ApiException.conflict("Username is already taken");
+        }
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw ApiException.conflict("Email is already registered");
+        }
+
         User user = new User();
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
@@ -35,10 +43,10 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.unauthorized("Invalid username or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new RuntimeException("Invalid password");
+            throw ApiException.unauthorized("Invalid username or password");
         }
 
         String token = jwtService.generateToken(user.getUsername());
