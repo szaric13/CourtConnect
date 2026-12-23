@@ -1,18 +1,21 @@
 package com.courtconnect.match;
 
+import com.courtconnect.exception.ApiException;
 import com.courtconnect.user.User;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
+/** Owns the rules of a match: who can join, when it starts and how its score changes. */
 @Entity
 @Table(name = "matches")
 @Getter
-@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Match {
 
     @Id
@@ -40,36 +43,108 @@ public class Match {
     @JoinColumn(name = "creator_id", nullable = false)
     private User creator;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "match_participants",
-            joinColumns = @JoinColumn(name = "match_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<User> participants = new HashSet<>();
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "match_team_a",
-            joinColumns = @JoinColumn(name = "match_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<User> teamA = new HashSet<>();
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "match_team_b",
-            joinColumns = @JoinColumn(name = "match_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<User> teamB = new HashSet<>();
+    @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<MatchParticipant> participants = new ArrayList<>();
 
     @Column(nullable = false)
-    private Boolean teamAReady = false;
-
-    @Column(nullable = false)
-    private Boolean teamBReady = false;
-
     private Integer scoreTeamA = 0;
+
+    @Column(nullable = false)
     private Integer scoreTeamB = 0;
+
+    /** The creator joins automatically. */
+    public Match(User creator, String court, Instant dateTime, int playersNeeded, SkillLevel skillLevel) {
+        this.creator = creator;
+        this.court = court;
+        this.dateTime = dateTime;
+        this.playersNeeded = playersNeeded;
+        this.skillLevel = skillLevel;
+        participants.add(new MatchParticipant(this, creator));
+    }
+
+    public void join(User user) {
+        if (status != MatchStatus.OPEN) {
+            throw ApiException.conflict("Match is not open for joining");
+        }
+        if (isParticipant(user)) {
+            throw ApiException.conflict("User already in match");
+        }
+        participants.add(new MatchParticipant(this, user));
+        if (participants.size() >= playersNeeded) {
+            status = MatchStatus.FULL;
+        }
+    }
+
+    public void leave(User user) {
+        requireNotStarted();
+        MatchParticipant participant = participant(user);
+        if (isCreator(user)) {
+            throw ApiException.conflict("Creator cannot leave the match");
+        }
+        participants.remove(participant);
+        if (participants.size() < playersNeeded) {
+            status = MatchStatus.OPEN;
+        }
+    }
+
+    public void assignTeam(User user, Team team) {
+        requireNotStarted();
+        participant(user).setTeam(team);
+    }
+
+    /** The match goes live once it is full and every player has a team and is ready. */
+    public void toggleReady(User user) {
+        requireNotStarted();
+        MatchParticipant participant = participant(user);
+        if (participant.getTeam() == null) {
+            throw ApiException.conflict("Pick a team first");
+        }
+        participant.setReady(!participant.isReady());
+
+        if (status == MatchStatus.FULL && participants.stream().allMatch(MatchParticipant::isReady)) {
+            status = MatchStatus.LIVE;
+        }
+    }
+
+    public void addScore(Team team, int points) {
+        requireLive();
+        if (team == Team.A) {
+            scoreTeamA += points;
+        } else {
+            scoreTeamB += points;
+        }
+    }
+
+    public void finish() {
+        requireLive();
+        status = MatchStatus.FINISHED;
+    }
+
+    public boolean isParticipant(User user) {
+        return participants.stream().anyMatch(p -> p.getUser().getId().equals(user.getId()));
+    }
+
+    private MatchParticipant participant(User user) {
+        return participants.stream()
+                .filter(p -> p.getUser().getId().equals(user.getId()))
+                .findFirst()
+                .orElseThrow(() -> ApiException.forbidden("User not in match"));
+    }
+
+    private boolean isCreator(User user) {
+        return creator.getId().equals(user.getId());
+    }
+
+    private void requireNotStarted() {
+        if (status != MatchStatus.OPEN && status != MatchStatus.FULL) {
+            throw ApiException.conflict("Match already started");
+        }
+    }
+
+    private void requireLive() {
+        if (status != MatchStatus.LIVE) {
+            throw ApiException.conflict("Match is not live");
+        }
+    }
 }
