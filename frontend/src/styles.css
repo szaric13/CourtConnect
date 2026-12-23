@@ -128,3 +128,8 @@ tr.me { background: var(--surface); }
 .stats dt { color: var(--muted); }
 .stats dd { font: 700 2.5rem/1.1 var(--display); }
 .saved:empty { display: none; }
+
+@media (max-width: 30rem) {
+  .brand { flex: 1; }
+  .topbar nav { order: 1; flex-basis: 100%; }
+}
