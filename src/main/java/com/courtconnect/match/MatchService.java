@@ -59,7 +59,7 @@ public class MatchService {
 
     @Transactional
     public ScoreUpdateResponse addScore(Long id, ScoreUpdateRequest request, String username) {
-        Match match = findMatch(id);
+        Match match = lockMatch(id);
         match.addScore(findUser(username), request.getTeam(), request.getPoints());
 
         ScoreUpdateResponse response = ScoreUpdateResponse.builder()
@@ -89,7 +89,7 @@ public class MatchService {
 
     /** Applies a change and sends the new state to everyone watching the match. */
     private MatchResponse change(Long id, String username, BiConsumer<Match, User> action) {
-        Match match = findMatch(id);
+        Match match = lockMatch(id);
         action.accept(match, findUser(username));
         MatchResponse response = MatchMapper.toResponse(match);
         messagingTemplate.convertAndSend("/topic/match/" + id, response);
@@ -111,6 +111,11 @@ public class MatchService {
                 }
             }
         }
+    }
+
+    /** Every change must start here; see MatchRepository#findByIdForUpdate. */
+    private Match lockMatch(Long id) {
+        return matchRepository.findByIdForUpdate(id).orElseThrow(() -> ApiException.notFound("Match not found"));
     }
 
     private Match findMatch(Long id) {
