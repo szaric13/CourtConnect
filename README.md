@@ -5,6 +5,10 @@
 Organize pickup basketball games and follow the score live. Players create a match, fill the
 lobby, pick teams, and everyone watching sees each basket as it happens.
 
+**[Live demo](https://courtconnect-rwn8.onrender.com)** · [API documentation](https://courtconnect-rwn8.onrender.com/swagger-ui/index.html)
+
+The demo runs on a free plan and sleeps when idle, so the first visit can take a few minutes.
+
 ![Live match with score, teams, play by play and chat](docs/images/match-live.png)
 
 ## Features

@@ -19,7 +19,7 @@
 | 15 | Lobi, semafor i chat uživo | Gotovo |
 | 16 | Redis Pub/Sub i online korisnici | Gotovo |
 | 17 | Docker i health check | Gotovo |
-| 18 | README, E2E test i objavljivanje | Spremno za Render (`render.yaml`); ostaje pokretanje sa naloga |
+| 18 | README, E2E test i objavljivanje | Gotovo: https://courtconnect-rwn8.onrender.com |
 
 ## Ideje za kasnije
 
