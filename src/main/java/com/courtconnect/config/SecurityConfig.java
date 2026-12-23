@@ -45,7 +45,8 @@ public class SecurityConfig {
                         .accessDeniedHandler(problemDetailSecurityHandler))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/api/auth/**", "/ws/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()   // ✅ Javne rute
+                        .requestMatchers("/api/auth/**", "/ws/**", "/v3/api-docs/**", "/swagger-ui/**",
+                                "/actuator/health/**").permitAll()   // ✅ Javne rute
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

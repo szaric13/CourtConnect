@@ -62,6 +62,12 @@ class MatchSearchIntegrationTest extends IntegrationTest {
         get("/swagger-ui/index.html", null).andExpect(status().isOk());
     }
 
+    @Test
+    void healthIsPublicButOtherActuatorEndpointsAreNot() throws Exception {
+        get("/actuator/health/readiness", null).andExpect(jsonPath("$.status").value("UP"));
+        get("/actuator/env", null).andExpect(status().isUnauthorized());
+    }
+
     private long countQueries(String token) throws Exception {
         Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
