@@ -3,6 +3,8 @@ package com.courtconnect.user;
 import com.courtconnect.IntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.HttpMethod;
+
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -97,6 +99,22 @@ class PlayerStatsIntegrationTest extends IntegrationTest {
         var stats = json(get("/api/users/ana/stats", ana));
         assertThat(stats.get("wins").asInt()).isEqualTo(10);
         assertThat(stats.get("totalPoints").asInt()).isEqualTo(20);
+    }
+
+    @Test
+    void profileUpdateKeepsStatistics() throws Exception {
+        String ana = register("ana");
+        String match = startMatch(ana, register("luka"));
+        score(match, ana, "ana", 3);
+        post(match + "/finish", ana);
+
+        send(HttpMethod.PUT, "/api/users/me", ana, Map.of("position", "PG", "heightCm", 182))
+                .andExpect(status().isOk());
+        get("/api/users/me", ana)
+                .andExpect(jsonPath("$.position").value("PG"))
+                .andExpect(jsonPath("$.heightCm").value(182))
+                .andExpect(jsonPath("$.totalPoints").value(3));
+        send(HttpMethod.PUT, "/api/users/me", ana, Map.of("heightCm", 20)).andExpect(status().isBadRequest());
     }
 
     private void score(String match, String token, String player, int points) throws Exception {

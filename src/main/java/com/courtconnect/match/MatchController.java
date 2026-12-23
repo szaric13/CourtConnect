@@ -1,14 +1,20 @@
 package com.courtconnect.match;
 
 import com.courtconnect.match.dto.*;
+import com.courtconnect.common.PageResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/matches")
@@ -25,8 +31,16 @@ public class MatchController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MatchListResponse>> getAllMatches() {
-        return ResponseEntity.ok(matchService.getAllMatches());
+    public PageResponse<MatchListResponse> findMatches(
+            @RequestParam(required = false) Set<MatchStatus> status,
+            @RequestParam(required = false) SkillLevel skillLevel,
+            @RequestParam(required = false) Instant from,
+            @RequestParam(required = false) Instant to,
+            @RequestParam(required = false) String court,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "ASC") Sort.Direction order) {
+        return matchService.findMatches(new MatchFilter(status, skillLevel, from, to, court), page, size, order);
     }
 
     @GetMapping("/{id}")

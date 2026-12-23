@@ -2,10 +2,13 @@ package com.courtconnect.user;
 
 import com.courtconnect.common.PageResponse;
 import com.courtconnect.user.dto.PlayerStatsResponse;
+import com.courtconnect.user.dto.ProfileUpdateRequest;
 import com.courtconnect.user.dto.RankingResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -14,6 +17,17 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+
+    @GetMapping("/me")
+    public PlayerStatsResponse getMyProfile(Authentication authentication) {
+        return userService.getStats(authentication.getName());
+    }
+
+    @PutMapping("/me")
+    public PlayerStatsResponse updateMyProfile(@Valid @RequestBody ProfileUpdateRequest request,
+                                               Authentication authentication) {
+        return userService.updateProfile(authentication.getName(), request);
+    }
 
     @GetMapping("/{username}/stats")
     public PlayerStatsResponse getPlayerStats(@PathVariable String username) {
