@@ -19,7 +19,7 @@
 | 15 | Lobi, semafor i chat uživo | Gotovo |
 | 16 | Redis Pub/Sub i online korisnici | Gotovo |
 | 17 | Docker i health check | Gotovo |
-| 18 | README, E2E test i objavljivanje | Ostaje javni demo: potreban je server i domen |
+| 18 | README, E2E test i objavljivanje | Spremno za Render (`render.yaml`); ostaje pokretanje sa naloga |
 
 ## Ideje za kasnije
 

@@ -62,6 +62,18 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm run e2e
+      - name: Play it again on the single image used for the public demo
+        run: |
+          docker build -f Dockerfile.render -t demo .
+          docker run -d --name demo --memory 512m --network "$(docker inspect courtconnect-postgres -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')" \
+            -p 3001:10000 -e PORT=10000 -e SPRING_PROFILES_ACTIVE=prod -e JWT_SECRET="$(openssl rand -base64 48)" \
+            -e DB_HOST=postgres -e DB_NAME=courtconnect -e DB_USERNAME=postgres -e DB_PASSWORD=postgres \
+            -e REDIS_HOST=redis -e RENDER_EXTERNAL_URL=http://localhost:3001 demo
+          timeout 120 sh -c 'until curl -sf http://localhost:3001/actuator/health/readiness; do sleep 2; done'
+          cd frontend && BASE_URL=http://localhost:3001 npm run e2e
+      - name: Show demo logs
+        if: failure()
+        run: docker logs demo --tail 100
       - name: Show server logs
         if: failure()
         run: docker compose logs --tail 200
