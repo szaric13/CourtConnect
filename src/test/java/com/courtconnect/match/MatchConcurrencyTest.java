@@ -22,15 +22,10 @@ class MatchConcurrencyTest extends IntegrationTest {
     void noBasketIsLost() throws Exception {
         String ana = register("ana");
         String luka = register("luka");
-        String match = createMatch(ana, 2);
-        post(match + "/join", luka);
-        post(match + "/team/A", ana);
-        post(match + "/team/B", luka);
-        post(match + "/ready", ana);
-        post(match + "/ready", luka);
+        String match = startMatch(ana, luka);
 
         List<Integer> statuses = runTogether(Collections.nCopies(100,
-                () -> post(match + "/score", ana, Map.of("team", "A", "points", 1)).andReturn().getResponse().getStatus()));
+                () -> post(match + "/score", ana, Map.of("player", "ana", "points", 1)).andReturn().getResponse().getStatus()));
 
         assertThat(statuses).containsOnly(200);
         assertThat(json(get(match, ana)).get("scoreTeamA").asInt()).isEqualTo(100);

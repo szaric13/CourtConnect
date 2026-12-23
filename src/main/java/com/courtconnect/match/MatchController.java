@@ -66,6 +66,17 @@ public class MatchController {
         return ResponseEntity.ok(matchService.addScore(id, request, authentication.getName()));
     }
 
+    @DeleteMapping("/{id}/score/last")
+    public ResponseEntity<ScoreUpdateResponse> undoLastScore(@PathVariable Long id,
+                                                             Authentication authentication) {
+        return ResponseEntity.ok(matchService.undoLastScore(id, authentication.getName()));
+    }
+
+    @GetMapping("/{id}/score/events")
+    public ResponseEntity<List<ScoreEventResponse>> getScoreEvents(@PathVariable Long id) {
+        return ResponseEntity.ok(matchService.getScoreEvents(id));
+    }
+
     @PostMapping("/{id}/finish")
     public ResponseEntity<MatchResponse> finishMatch(@PathVariable Long id,
                                                      Authentication authentication) {

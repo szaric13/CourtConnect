@@ -3,6 +3,8 @@ package com.courtconnect.match;
 import com.courtconnect.IntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.HttpMethod;
+
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,7 +28,7 @@ class MatchFlowIntegrationTest extends IntegrationTest {
         post(match + "/team/B", luka).andExpect(status().isOk());
         post(match + "/ready", ana).andExpect(jsonPath("$.status").value("FULL"));
         post(match + "/ready", luka).andExpect(jsonPath("$.status").value("LIVE"));
-        post(match + "/score", ana, Map.of("team", "A", "points", 3))
+        post(match + "/score", ana, Map.of("player", "ana", "points", 3))
                 .andExpect(jsonPath("$.scoreTeamA").value(3));
         post(match + "/finish", ana).andExpect(jsonPath("$.status").value("FINISHED"));
 
@@ -41,9 +43,34 @@ class MatchFlowIntegrationTest extends IntegrationTest {
         String match = createMatch(ana, 4);
 
         post(match + "/cancel", luka).andExpect(status().isForbidden());
-        post(match + "/score", luka, Map.of("team", "A", "points", 3)).andExpect(status().isForbidden());
+        post(match + "/score", luka, Map.of("player", "ana", "points", 3)).andExpect(status().isForbidden());
         post(match + "/team/B", luka).andExpect(status().isForbidden());
 
         post(match + "/cancel", ana).andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void basketsAreRecordedAndLastOneCanBeUndone() throws Exception {
+        String ana = register("ana");
+        String luka = register("luka");
+        String match = startMatch(ana, luka);
+
+        send(HttpMethod.DELETE, match + "/score/last", ana, null).andExpect(status().isConflict());
+        post(match + "/score", ana, Map.of("player", "ana", "points", 2)).andExpect(status().isOk());
+        post(match + "/score", ana, Map.of("player", "luka", "points", 3))
+                .andExpect(jsonPath("$.type").value("SCORED"))
+                .andExpect(jsonPath("$.event.team").value("B"))
+                .andExpect(jsonPath("$.scoreTeamB").value(3));
+
+        send(HttpMethod.DELETE, match + "/score/last", luka, null).andExpect(status().isForbidden());
+        send(HttpMethod.DELETE, match + "/score/last", ana, null)
+                .andExpect(jsonPath("$.type").value("UNDONE"))
+                .andExpect(jsonPath("$.scoreTeamA").value(2))
+                .andExpect(jsonPath("$.scoreTeamB").value(0));
+
+        get(match + "/score/events", luka)
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].player").value("ana"));
+        post(match + "/score", ana, Map.of("player", "ana", "points", 4)).andExpect(status().isBadRequest());
     }
 }

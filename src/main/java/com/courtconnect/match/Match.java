@@ -113,9 +113,24 @@ public class Match {
     }
 
     /** The creator keeps the score, so two players cannot enter the same basket. */
-    public void addScore(User scorekeeper, Team team, int points) {
+    public ScoreEvent addScore(User scorekeeper, String player, int points) {
         requireCreator(scorekeeper);
         requireLive();
+        MatchParticipant scorer = participants.stream()
+                .filter(p -> p.getUser().getUsername().equals(player))
+                .findFirst()
+                .orElseThrow(() -> ApiException.badRequest("Player is not in this match"));
+        changeScore(scorer.getTeam(), points);
+        return new ScoreEvent(this, scorer.getUser(), scorer.getTeam(), points);
+    }
+
+    public void undoScore(User scorekeeper, ScoreEvent event) {
+        requireCreator(scorekeeper);
+        requireLive();
+        changeScore(event.getTeam(), -event.getPoints());
+    }
+
+    private void changeScore(Team team, int points) {
         if (team == Team.A) {
             scoreTeamA += points;
         } else {

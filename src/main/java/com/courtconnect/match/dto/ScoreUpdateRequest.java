@@ -1,13 +1,15 @@
 package com.courtconnect.match.dto;
 
-import com.courtconnect.match.Team;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Data
 public class ScoreUpdateRequest {
-    @NotNull
-    private Team team;
+    @NotBlank
+    private String player;  // korisničko ime strelca; tim se zna iz lobija
 
     @NotNull
     @Min(1)
