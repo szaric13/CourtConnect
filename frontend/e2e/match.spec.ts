@@ -1,0 +1,84 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+const suffix = Date.now().toString(36);
+
+async function signUp(browser: Browser, name: string): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/register');
+  await page.getByLabel('Username').fill(name);
+  await page.getByLabel('Email').fill(`${name}@example.com`);
+  await page.getByLabel('Password').fill('correct-horse-1');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Matches' })).toBeVisible();
+  return page;
+}
+
+test('two players fill a lobby, chat, play and see their statistics', async ({ browser }) => {
+  const ana = `ana_${suffix}`;
+  const luka = `luka_${suffix}`;
+  const anaPage = await signUp(browser, ana);
+  const lukaPage = await signUp(browser, luka);
+  anaPage.on('dialog', (dialog) => dialog.accept());
+
+  await anaPage.getByRole('link', { name: 'Create match' }).click();
+  await anaPage.getByLabel('Court').fill('Kalemegdan');
+  await anaPage.getByLabel('Players').fill('2');
+  await anaPage.getByRole('button', { name: 'Create match' }).click();
+  await expect(anaPage.getByRole('heading', { name: 'Kalemegdan' })).toBeVisible();
+
+  // Luka joins; Ana sees it without reloading
+  await lukaPage.goto(new URL(anaPage.url()).pathname);
+  await lukaPage.getByRole('button', { name: 'Join match' }).click();
+  await expect(anaPage.getByText(`${luka} joined the match`)).toBeVisible();
+
+  await lukaPage.getByLabel('Message', { exact: true }).fill('ajde switch');
+  await lukaPage.getByRole('button', { name: 'Send' }).click();
+  await expect(anaPage.getByLabel('Messages').getByText('ajde switch')).toBeVisible();
+
+  await anaPage.getByRole('button', { name: 'Team A' }).click();
+  await lukaPage.getByRole('button', { name: 'Team B' }).click();
+  await anaPage.getByRole('button', { name: "I'm ready" }).click();
+  await lukaPage.getByRole('button', { name: "I'm ready" }).click();
+  await expect(anaPage.getByText('Live', { exact: true })).toBeVisible();
+
+  // Only the creator keeps the score, and both screens follow it
+  await expect(lukaPage.getByRole('button', { name: `${luka} plus 3` })).toHaveCount(0);
+  await anaPage.getByRole('button', { name: `${ana} plus 3` }).click();
+  await expect(lukaPage.getByTestId('score')).toHaveText('3 : 0');
+  await anaPage.getByRole('button', { name: `${luka} plus 2` }).click();
+  await expect(lukaPage.getByTestId('score')).toHaveText('3 : 2');
+  await anaPage.getByRole('button', { name: 'Undo last basket' }).click();
+  await expect(lukaPage.getByTestId('score')).toHaveText('3 : 0');
+
+  // A dropped connection catches up on its own
+  await lukaPage.context().setOffline(true);
+  await anaPage.getByRole('button', { name: `${ana} plus 1` }).click();
+  await expect(anaPage.getByTestId('score')).toHaveText('4 : 0');
+  await lukaPage.context().setOffline(false);
+  await lukaPage.reload();
+  await expect(lukaPage.getByTestId('score')).toHaveText('4 : 0');
+
+  await anaPage.getByRole('button', { name: 'Finish match' }).click();
+  await expect(lukaPage.getByText('Finished', { exact: true })).toBeVisible();
+
+  await lukaPage.goto('/ranking');
+  await expect(lukaPage.getByRole('row').filter({ hasText: ana })).toContainText('1-0-0');
+  await expect(lukaPage.getByRole('row').filter({ hasText: luka })).toContainText('0-0-1');
+});
+
+test('shows why sign-in and registration fail', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Username').fill(`nobody_${suffix}`);
+  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Invalid username or password');
+
+  await page.getByRole('link', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
+  await page.getByLabel('Username').fill('a!');
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Password').fill('correct-horse-1');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('must be 3-30 letters, digits or underscores')).toBeVisible();
+});
