@@ -66,6 +66,7 @@ class MatchSearchIntegrationTest extends IntegrationTest {
     void healthIsPublicButOtherActuatorEndpointsAreNot() throws Exception {
         get("/actuator/health/readiness", null).andExpect(jsonPath("$.status").value("UP"));
         get("/actuator/env", null).andExpect(status().isUnauthorized());
+        get("/api/unknown", null).andExpect(status().isUnauthorized());
     }
 
     private long countQueries(String token) throws Exception {

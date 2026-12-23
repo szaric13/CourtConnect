@@ -1,0 +1,43 @@
+# Free public demo: https://render.com/deploy?repo=https://github.com/szaric13/CourtConnect
+services:
+  - type: web
+    name: courtconnect
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    region: frankfurt
+    healthCheckPath: /actuator/health/readiness
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "10000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase: { name: courtconnect-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: courtconnect-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: courtconnect-db, property: database }
+      - key: DB_USERNAME
+        fromDatabase: { name: courtconnect-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: courtconnect-db, property: password }
+      - key: REDIS_HOST
+        fromService: { type: keyvalue, name: courtconnect-redis, property: host }
+      - key: REDIS_PORT
+        fromService: { type: keyvalue, name: courtconnect-redis, property: port }
+
+  - type: keyvalue
+    name: courtconnect-redis
+    plan: free
+    region: frankfurt
+    ipAllowList: [] # reachable only from the private network
+
+databases:
+  - name: courtconnect-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []
