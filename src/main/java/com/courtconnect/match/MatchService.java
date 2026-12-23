@@ -18,6 +18,7 @@ public class MatchService {
 
     private final MatchRepository matchRepository;
     private final UserRepository userRepository;
+    private final ScoreEventRepository scoreEventRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
@@ -60,18 +61,33 @@ public class MatchService {
     @Transactional
     public ScoreUpdateResponse addScore(Long id, ScoreUpdateRequest request, String username) {
         Match match = lockMatch(id);
-        match.addScore(findUser(username), request.getTeam(), request.getPoints());
+        ScoreEvent event = scoreEventRepository.save(
+                match.addScore(findUser(username), request.getPlayer(), request.getPoints()));
+        return publishScore(ScoreUpdateResponse.Type.SCORED, match, event);
+    }
 
-        ScoreUpdateResponse response = ScoreUpdateResponse.builder()
-                .team(request.getTeam())
-                .scoreTeamA(match.getScoreTeamA())
-                .scoreTeamB(match.getScoreTeamB())
-                .player(username)
-                .points(request.getPoints())
-                .message(username + " +" + request.getPoints())
-                .build();
-        messagingTemplate.convertAndSend("/topic/match/" + id + "/score", response);
-        return response;
+    @Transactional
+    public ScoreUpdateResponse undoLastScore(Long id, String username) {
+        Match match = lockMatch(id);
+        User user = findUser(username);
+        ScoreEvent event = scoreEventRepository.findFirstByMatchIdOrderByIdDesc(id)
+                .orElseThrow(() -> ApiException.conflict("There is no basket to undo"));
+        match.undoScore(user, event);
+        scoreEventRepository.delete(event);
+        return publishScore(ScoreUpdateResponse.Type.UNDONE, match, event);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ScoreEventResponse> getScoreEvents(Long id) {
+        findMatch(id);
+        return scoreEventRepository.findByMatchIdOrderById(id).stream().map(MatchMapper::toResponse).toList();
+    }
+
+    private ScoreUpdateResponse publishScore(ScoreUpdateResponse.Type type, Match match, ScoreEvent event) {
+        ScoreUpdateResponse update = new ScoreUpdateResponse(
+                type, MatchMapper.toResponse(event), match.getScoreTeamA(), match.getScoreTeamB());
+        messagingTemplate.convertAndSend("/topic/match/" + match.getId() + "/score", update);
+        return update;
     }
 
     @Transactional

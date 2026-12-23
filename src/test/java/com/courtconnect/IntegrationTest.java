@@ -21,6 +21,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -76,6 +77,17 @@ public abstract class IntegrationTest {
                 "court", "Kalemegdan", "dateTime", "2099-07-20T18:00:00Z",
                 "playersNeeded", playersNeeded, "skillLevel", "INTERMEDIATE"))
                 .andExpect(status().is2xxSuccessful())).get("id").asLong();
+    }
+
+    /** Creates a live match between two players: the first in team A, the second in team B. */
+    protected String startMatch(String tokenA, String tokenB) throws Exception {
+        String match = createMatch(tokenA, 2);
+        post(match + "/join", tokenB);
+        post(match + "/team/A", tokenA);
+        post(match + "/team/B", tokenB);
+        post(match + "/ready", tokenA);
+        post(match + "/ready", tokenB).andExpect(jsonPath("$.status").value("LIVE"));
+        return match;
     }
 
     protected ResultActions get(String path, String token) throws Exception {

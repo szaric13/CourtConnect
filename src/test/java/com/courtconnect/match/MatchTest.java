@@ -91,14 +91,15 @@ class MatchTest {
     void onlyCreatorKeepsScoreAndFinishes() {
         startMatch();
 
-        assertRejected(() -> match.addScore(luka, Team.B, 3), "Only the match creator");
+        assertRejected(() -> match.addScore(luka, "user2", 3), "Only the match creator");
         assertRejected(() -> match.finish(luka), "Only the match creator");
+        assertRejected(() -> match.addScore(ana, "stranger", 3), "not in this match");
         assertRejected(() -> match.cancel(luka), "Only the match creator");
 
-        match.addScore(ana, Team.B, 3);
+        match.addScore(ana, "user2", 3);
         match.finish(ana);
         assertThat(match.getScoreTeamB()).isEqualTo(3);
-        assertRejected(() -> match.addScore(ana, Team.B, 3), "not live");
+        assertRejected(() -> match.addScore(ana, "user2", 3), "not live");
         assertRejected(() -> match.cancel(ana), "already ended");
     }
 

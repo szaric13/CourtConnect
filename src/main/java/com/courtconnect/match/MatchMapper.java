@@ -3,6 +3,7 @@ package com.courtconnect.match;
 import com.courtconnect.match.dto.MatchListResponse;
 import com.courtconnect.match.dto.MatchResponse;
 import com.courtconnect.match.dto.ParticipantResponse;
+import com.courtconnect.match.dto.ScoreEventResponse;
 
 final class MatchMapper {
 
@@ -25,6 +26,11 @@ final class MatchMapper {
                 .scoreTeamA(match.getScoreTeamA())
                 .scoreTeamB(match.getScoreTeamB())
                 .build();
+    }
+
+    static ScoreEventResponse toResponse(ScoreEvent event) {
+        return new ScoreEventResponse(event.getId(), event.getPlayer().getUsername(),
+                event.getTeam(), event.getPoints(), event.getCreatedAt());
     }
 
     static MatchListResponse toListResponse(Match match) {
