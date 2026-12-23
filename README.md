@@ -97,9 +97,10 @@ cd frontend && npm run e2e      # plays a match in two browsers, needs the runni
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/szaric13/CourtConnect)
 
-[`render.yaml`](render.yaml) creates the database, Redis and one container that serves both the
-frontend and the API. On the free plan the app sleeps after 15 minutes without visitors, so the next
-visit waits while it starts, and the database expires after 30 days.
+[`render.yaml`](render.yaml) creates Redis and one container that serves both the frontend and the
+API. The database is a free [Neon](https://neon.com) project, because free Render databases expire
+after 30 days; Render asks for its URL, user and password. The app sleeps after 15 minutes without
+visitors, so the next visit waits while it starts.
 
 ### Deploy to your own server
 

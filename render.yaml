@@ -14,16 +14,14 @@ services:
         value: "10000"
       - key: JWT_SECRET
         generateValue: true
-      - key: DB_HOST
-        fromDatabase: { name: courtconnect-db, property: host }
-      - key: DB_PORT
-        fromDatabase: { name: courtconnect-db, property: port }
-      - key: DB_NAME
-        fromDatabase: { name: courtconnect-db, property: database }
+      # Free Render databases expire after 30 days, so the database is hosted on Neon.
+      # DB_URL has the form jdbc:postgresql://<host>/<database>?sslmode=require
+      - key: DB_URL
+        sync: false
       - key: DB_USERNAME
-        fromDatabase: { name: courtconnect-db, property: user }
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase: { name: courtconnect-db, property: password }
+        sync: false
       - key: REDIS_HOST
         fromService: { type: keyvalue, name: courtconnect-redis, property: host }
       - key: REDIS_PORT
@@ -34,10 +32,3 @@ services:
     plan: free
     region: frankfurt
     ipAllowList: [] # reachable only from the private network
-
-databases:
-  - name: courtconnect-db
-    plan: free
-    region: frankfurt
-    postgresMajorVersion: "16"
-    ipAllowList: []
