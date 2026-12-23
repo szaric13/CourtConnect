@@ -78,6 +78,46 @@ class MatchTest {
         assertRejected(() -> match.leave(luka), "already started");
     }
 
+    @Test
+    void teamCannotTakeMoreThanHalfOfThePlayers() {
+        match.join(luka);
+        match.assignTeam(ana, Team.A);
+
+        assertRejected(() -> match.assignTeam(luka, Team.A), "Team A is full");
+        match.assignTeam(ana, Team.A); // choosing the same team again is harmless
+    }
+
+    @Test
+    void onlyCreatorKeepsScoreAndFinishes() {
+        startMatch();
+
+        assertRejected(() -> match.addScore(luka, Team.B, 3), "Only the match creator");
+        assertRejected(() -> match.finish(luka), "Only the match creator");
+        assertRejected(() -> match.cancel(luka), "Only the match creator");
+
+        match.addScore(ana, Team.B, 3);
+        match.finish(ana);
+        assertThat(match.getScoreTeamB()).isEqualTo(3);
+        assertRejected(() -> match.addScore(ana, Team.B, 3), "not live");
+        assertRejected(() -> match.cancel(ana), "already ended");
+    }
+
+    @Test
+    void cancelledMatchCannotBeJoined() {
+        match.cancel(ana);
+
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.CANCELLED);
+        assertRejected(() -> match.join(luka), "not open");
+    }
+
+    private void startMatch() {
+        match.join(luka);
+        match.assignTeam(ana, Team.A);
+        match.assignTeam(luka, Team.B);
+        match.toggleReady(ana);
+        match.toggleReady(luka);
+    }
+
     private static void assertRejected(Runnable action, String message) {
         assertThatThrownBy(action::run).isInstanceOf(ApiException.class).hasMessageContaining(message);
     }

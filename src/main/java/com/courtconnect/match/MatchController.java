@@ -3,6 +3,7 @@ package com.courtconnect.match;
 import com.courtconnect.match.dto.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class MatchController {
     public ResponseEntity<MatchResponse> createMatch(@Valid @RequestBody MatchCreateRequest request,
                                                      Authentication authentication) {
         String username = authentication.getName();
-        return ResponseEntity.ok(matchService.createMatch(request, username));
+        return ResponseEntity.status(HttpStatus.CREATED).body(matchService.createMatch(request, username));
     }
 
     @GetMapping
@@ -69,5 +70,11 @@ public class MatchController {
     public ResponseEntity<MatchResponse> finishMatch(@PathVariable Long id,
                                                      Authentication authentication) {
         return ResponseEntity.ok(matchService.finishMatch(id, authentication.getName()));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<MatchResponse> cancelMatch(@PathVariable Long id,
+                                                     Authentication authentication) {
+        return ResponseEntity.ok(matchService.cancelMatch(id, authentication.getName()));
     }
 }
