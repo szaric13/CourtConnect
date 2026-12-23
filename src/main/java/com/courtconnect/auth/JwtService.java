@@ -2,13 +2,12 @@ package com.courtconnect.auth;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.time.Duration;
 import java.util.Date;
 
@@ -17,7 +16,7 @@ public class JwtService {
 
     private static final int MIN_SECRET_BYTES = 32; // HS256 zahteva najmanje 256 bita
 
-    private final Key signingKey;
+    private final SecretKey signingKey;
     private final Duration expiration;
 
     public JwtService(@Value("${courtconnect.jwt.secret}") String secret,
@@ -34,10 +33,10 @@ public class JwtService {
 
     public String generateToken(String username) {
         return Jwts.builder()
-                .setSubject(username)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + expiration.toMillis()))
-                .signWith(signingKey, SignatureAlgorithm.HS256)
+                .subject(username)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expiration.toMillis()))
+                .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -50,11 +49,11 @@ public class JwtService {
     }
 
     private Claims getClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(signingKey)
+        return Jwts.parser()
+                .verifyWith(signingKey)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     private boolean isTokenExpired(String token) {
