@@ -48,7 +48,7 @@ public class MatchController {
     }
     @PostMapping("/{id}/team/{team}")
     public ResponseEntity<MatchResponse> assignTeam(@PathVariable Long id,
-                                                    @PathVariable String team,
+                                                    @PathVariable Team team,
                                                     Authentication authentication) {
         return ResponseEntity.ok(matchService.assignTeam(id, team, authentication.getName()));
     }

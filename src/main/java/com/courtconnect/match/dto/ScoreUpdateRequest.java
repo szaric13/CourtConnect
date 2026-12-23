@@ -1,12 +1,13 @@
 package com.courtconnect.match.dto;
 
+import com.courtconnect.match.Team;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
 @Data
 public class ScoreUpdateRequest {
-    @NotBlank
-    private String team;    // "A" ili "B"
+    @NotNull
+    private Team team;
 
     @NotNull
     @Min(1)
