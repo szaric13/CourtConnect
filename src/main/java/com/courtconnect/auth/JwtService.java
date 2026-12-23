@@ -4,27 +4,40 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.time.Duration;
 import java.util.Date;
 
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY = "your-256-bit-secret-key-your-256-bit-secret-key";
-    private static final long EXPIRATION_TIME = 86400000; // 1 dan
+    private static final int MIN_SECRET_BYTES = 32; // HS256 zahteva najmanje 256 bita
 
-    private Key getSigningKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+    private final Key signingKey;
+    private final Duration expiration;
+
+    public JwtService(@Value("${courtconnect.jwt.secret}") String secret,
+                      @Value("${courtconnect.jwt.expiration}") Duration expiration) {
+        byte[] secretBytes = secret.strip().getBytes(StandardCharsets.UTF_8);
+        // Poruka namerno ne sadrži vrednost tajne, jer završava u logovima
+        if (secretBytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must be set to at least " + MIN_SECRET_BYTES + " bytes (see .env.example)");
+        }
+        this.signingKey = Keys.hmacShaKeyFor(secretBytes);
+        this.expiration = expiration;
     }
 
     public String generateToken(String username) {
         return Jwts.builder()
                 .setSubject(username)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .setExpiration(new Date(System.currentTimeMillis() + expiration.toMillis()))
+                .signWith(signingKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
@@ -38,7 +51,7 @@ public class JwtService {
 
     private Claims getClaims(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
+                .setSigningKey(signingKey)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();

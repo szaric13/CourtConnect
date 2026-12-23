@@ -6,8 +6,8 @@ services:
     container_name: courtconnect-postgres
     environment:
       POSTGRES_DB: courtconnect
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
       - "5432:5432"
     volumes:
