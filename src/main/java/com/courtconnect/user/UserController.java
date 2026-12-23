@@ -1,6 +1,7 @@
 package com.courtconnect.user;
 
 import com.courtconnect.common.PageResponse;
+import com.courtconnect.realtime.OnlineUsers;
 import com.courtconnect.user.dto.PlayerStatsResponse;
 import com.courtconnect.user.dto.ProfileUpdateRequest;
 import com.courtconnect.user.dto.RankingResponse;
@@ -11,12 +12,21 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Set;
+
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
+    private final OnlineUsers onlineUsers;
+
+    /** Usernames of everyone with an open WebSocket connection. */
+    @GetMapping("/online")
+    public Set<String> getOnlineUsers() {
+        return onlineUsers.usernames();
+    }
 
     @GetMapping("/me")
     public PlayerStatsResponse getMyProfile(Authentication authentication) {

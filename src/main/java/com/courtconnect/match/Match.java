@@ -53,6 +53,10 @@ public class Match {
     @Column(nullable = false)
     private Integer scoreTeamB = 0;
 
+    /** Grows with every change, so clients can drop updates that arrive out of order. */
+    @Column(nullable = false)
+    private long revision;
+
     /** The creator joins automatically. */
     public Match(User creator, String court, Instant dateTime, int playersNeeded, SkillLevel skillLevel) {
         this.creator = creator;
@@ -150,6 +154,10 @@ public class Match {
             throw ApiException.conflict("Match has already ended");
         }
         status = MatchStatus.CANCELLED;
+    }
+
+    void nextRevision() {
+        revision++;
     }
 
     public boolean isParticipant(User user) {

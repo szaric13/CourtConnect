@@ -25,6 +25,7 @@ final class MatchMapper {
                         .toList())
                 .scoreTeamA(match.getScoreTeamA())
                 .scoreTeamB(match.getScoreTeamB())
+                .revision(match.getRevision())
                 .build();
     }
 
