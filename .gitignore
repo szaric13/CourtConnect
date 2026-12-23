@@ -31,3 +31,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Java ###
+*.class
+hs_err_pid*
+
+### Logs ###
+*.log
+
+### OS ###
+.DS_Store
+Thumbs.db
