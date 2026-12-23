@@ -6,6 +6,7 @@ import com.courtconnect.match.Match;
 import com.courtconnect.match.MatchRepository;
 import com.courtconnect.user.User;
 import com.courtconnect.user.UserRepository;
+import com.courtconnect.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -32,9 +33,9 @@ public class ChatController {
     public void sendMessage(@Payload ChatMessageRequest request, Principal principal) {
         String username = principal.getName();
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> ApiException.notFound("User not found"));
         Match match = matchRepository.findById(request.getMatchId())
-                .orElseThrow(() -> new RuntimeException("Match not found"));
+                .orElseThrow(() -> ApiException.notFound("Match not found"));
 
         ChatMessage message = new ChatMessage();
         message.setMatch(match);

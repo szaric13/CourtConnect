@@ -1,10 +1,11 @@
 package com.courtconnect.match.dto;
 
+import com.courtconnect.match.SkillLevel;
 import com.courtconnect.match.MatchStatus;
 import lombok.Builder;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -12,9 +13,9 @@ import java.util.List;
 public class MatchResponse {
     private Long id;
     private String court;
-    private LocalDateTime dateTime;
+    private Instant dateTime;
     private Integer playersNeeded;
-    private String skillLevel;
+    private SkillLevel skillLevel;
     private MatchStatus status;
     private String creatorUsername;
     private Integer participantCount;

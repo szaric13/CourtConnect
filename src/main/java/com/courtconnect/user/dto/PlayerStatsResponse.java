@@ -1,5 +1,6 @@
 package com.courtconnect.user.dto;
 
+import com.courtconnect.user.Position;
 import lombok.Builder;
 import lombok.Data;
 
@@ -7,7 +8,7 @@ import lombok.Data;
 @Builder
 public class PlayerStatsResponse {
     private String username;
-    private String position;
+    private Position position;
     private Integer heightCm;
     private Double rating;
     private Integer gamesPlayed;
