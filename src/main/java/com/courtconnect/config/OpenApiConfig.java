@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import org.springframework.context.annotation.Configuration;
 
-/** Swagger UI is served at /swagger-ui/index.html. */
 @Configuration
 @OpenAPIDefinition(
         info = @Info(title = "CourtConnect API", version = "1.0",

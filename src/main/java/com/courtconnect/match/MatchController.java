@@ -1,7 +1,7 @@
 package com.courtconnect.match;
 
-import com.courtconnect.match.dto.*;
 import com.courtconnect.common.PageResponse;
+import com.courtconnect.match.dto.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -61,6 +61,7 @@ public class MatchController {
         String username = authentication.getName();
         return ResponseEntity.ok(matchService.leaveMatch(id, username));
     }
+
     @PostMapping("/{id}/team/{team}")
     public ResponseEntity<MatchResponse> assignTeam(@PathVariable Long id,
                                                     @PathVariable Team team,
@@ -73,6 +74,7 @@ public class MatchController {
                                                      Authentication authentication) {
         return ResponseEntity.ok(matchService.toggleReady(id, authentication.getName()));
     }
+
     @PostMapping("/{id}/score")
     public ResponseEntity<ScoreUpdateResponse> updateScore(@PathVariable Long id,
                                                            @Valid @RequestBody ScoreUpdateRequest request,

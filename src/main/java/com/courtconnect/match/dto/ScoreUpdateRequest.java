@@ -9,10 +9,10 @@ import lombok.Data;
 @Data
 public class ScoreUpdateRequest {
     @NotBlank
-    private String player;  // korisničko ime strelca; tim se zna iz lobija
+    private String player; // username; the team is known from the lobby
 
     @NotNull
     @Min(1)
     @Max(3)
-    private Integer points; // 1, 2 ili 3
+    private Integer points;
 }

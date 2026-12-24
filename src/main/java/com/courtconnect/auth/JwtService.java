@@ -13,7 +13,7 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    private static final int MIN_SECRET_BYTES = 32; // HS256 zahteva najmanje 256 bita
+    private static final int MIN_SECRET_BYTES = 32; // minimum for HS256
 
     private final SecretKey signingKey;
     private final Duration expiration;
@@ -21,7 +21,7 @@ public class JwtService {
     public JwtService(@Value("${courtconnect.jwt.secret}") String secret,
                       @Value("${courtconnect.jwt.expiration}") Duration expiration) {
         byte[] secretBytes = secret.strip().getBytes(StandardCharsets.UTF_8);
-        // Poruka namerno ne sadrži vrednost tajne, jer završava u logovima
+        // Never put the secret itself in the message, it ends up in the logs
         if (secretBytes.length < MIN_SECRET_BYTES) {
             throw new IllegalStateException(
                     "JWT_SECRET must be set to at least " + MIN_SECRET_BYTES + " bytes (see .env.example)");

@@ -24,8 +24,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic", "/queue");   // klijenti slušaju /topic/** i /user/queue/**
-        registry.setApplicationDestinationPrefixes("/app");  // poruke ka serveru idu na /app/**
+        registry.enableSimpleBroker("/topic", "/queue"); // match updates and per-user errors
+        registry.setApplicationDestinationPrefixes("/app");
     }
 
     @Override
@@ -33,7 +33,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registry.setErrorHandler(errorHandler);
         registry.addEndpoint("/ws")
                 .setAllowedOrigins(allowedOrigins)
-                .withSockJS();   // fallback za browsere bez WebSocket podrške
+                .withSockJS();
     }
 
     @Override

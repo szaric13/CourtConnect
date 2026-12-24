@@ -47,7 +47,6 @@ public class User implements UserDetails {
     @Column(nullable = false, updatable = false)
     private Integer totalPoints = 0;
 
-    // UserDetails metode
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return Collections.emptyList();
