@@ -70,7 +70,9 @@ input, select { width: 100%; }
 
 /* Sign in */
 .auth { min-height: 100dvh; align-content: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: center; gap: 2rem 4rem; }
-.auth h1 { font-size: clamp(3rem, 10vw, 5rem); color: var(--a); }
+/* Sized from its column, so the name always stays on one line */
+.auth-intro { container-type: inline-size; }
+.auth h1 { font-size: clamp(2.5rem, 18cqi, 5rem); color: var(--a); }
 .auth-intro p { font-size: 1.25rem; max-width: 26ch; }
 
 /* Match list */
