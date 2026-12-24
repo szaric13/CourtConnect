@@ -111,3 +111,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
 The demo runs on Render from [`render.yaml`](render.yaml), with the frontend and backend in one container
 (`Dockerfile.render`) and the database on Neon.
+
+## License
+
+[MIT](LICENSE)
