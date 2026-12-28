@@ -26,6 +26,13 @@ export function useApi<T>(path: string) {
   return { data, error, reload };
 }
 
+/** Names the browser tab, so tabs, history and screen readers can tell pages apart. */
+export function usePageTitle(title: string | undefined) {
+  useEffect(() => {
+    document.title = title ? `${title} | CourtConnect` : 'CourtConnect';
+  }, [title]);
+}
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return children ? <p className="error" role="alert">{children}</p> : null;
 }

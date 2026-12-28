@@ -4,7 +4,7 @@ import { api, errorMessage } from '../api';
 import { MatchList } from '../MatchList';
 import { useSession } from '../session';
 import type { MatchSummary, Page, PlayerStats, Position } from '../types';
-import { ErrorNote, Field, useApi } from '../ui';
+import { ErrorNote, Field, useApi, usePageTitle } from '../ui';
 
 const POSITIONS: Record<Position, string> = {
   PG: 'Point guard',
@@ -20,6 +20,7 @@ export function ProfilePage() {
 }
 
 function Profile({ username }: { username: string }) {
+  usePageTitle(username);
   const { session } = useSession();
   const { data, error, reload } = useApi<PlayerStats>(`/users/${encodeURIComponent(username)}/stats`);
   const { data: played } = useApi<Page<MatchSummary>>(

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { api, ApiError, errorMessage } from '../api';
 import { useSession } from '../session';
 import type { Session } from '../types';
-import { ErrorNote, Field } from '../ui';
+import { ErrorNote, Field, usePageTitle } from '../ui';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { signIn } = useSession();
@@ -11,6 +11,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const registering = mode === 'register';
+  usePageTitle(registering ? 'Create account' : 'Sign in');
   const fieldErrors = error instanceof ApiError ? error.fieldErrors : {};
 
   async function submit(event: FormEvent<HTMLFormElement>) {

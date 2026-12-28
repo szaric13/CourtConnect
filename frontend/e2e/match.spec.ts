@@ -26,6 +26,7 @@ test('two players fill a lobby, chat, play and see their statistics', async ({ b
   await anaPage.getByLabel('Players').fill('2');
   await anaPage.getByRole('button', { name: 'Create match' }).click();
   await expect(anaPage.getByRole('heading', { name: 'Kalemegdan' })).toBeVisible();
+  await expect(anaPage).toHaveTitle('Kalemegdan | CourtConnect');
 
   // Luka joins; Ana sees it without reloading
   await lukaPage.goto(new URL(anaPage.url()).pathname);
@@ -48,6 +49,7 @@ test('two players fill a lobby, chat, play and see their statistics', async ({ b
   await expect(lukaPage.getByTestId('score')).toHaveText('3 : 0');
   await anaPage.getByRole('button', { name: `${luka} plus 2` }).click();
   await expect(lukaPage.getByTestId('score')).toHaveText('3 : 2');
+  await expect(lukaPage).toHaveTitle('3 : 2 Kalemegdan | CourtConnect');
   await anaPage.getByRole('button', { name: 'Undo last basket' }).click();
   await expect(lukaPage.getByTestId('score')).toHaveText('3 : 0');
 
@@ -63,6 +65,7 @@ test('two players fill a lobby, chat, play and see their statistics', async ({ b
   await expect(lukaPage.getByText('Finished', { exact: true })).toBeVisible();
 
   await lukaPage.goto('/ranking');
+  await expect(lukaPage).toHaveTitle('Ranking | CourtConnect');
   await expect(lukaPage.getByRole('row').filter({ hasText: ana })).toContainText('1-0-0');
   await expect(lukaPage.getByRole('row').filter({ hasText: luka })).toContainText('0-0-1');
 

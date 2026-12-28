@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../session';
 import type { Page, RankingEntry } from '../types';
-import { ErrorNote, useApi } from '../ui';
+import { ErrorNote, useApi, usePageTitle } from '../ui';
 import { Pager } from './MatchesPage';
 
 export function RankingPage() {
+  usePageTitle('Ranking');
   const { session } = useSession();
   const [page, setPage] = useState(0);
   const { data, error } = useApi<Page<RankingEntry>>(`/users/ranking?page=${page}`);

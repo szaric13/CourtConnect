@@ -4,7 +4,7 @@ import { api, errorMessage } from '../api';
 import { applyMatch, applyScore, isConsistent, lobbyNews, pointsOf, type MatchState } from '../matchState';
 import { useSession, useSubscription } from '../session';
 import type { Match, Participant, ScoreEvent, ScoreUpdate, Team } from '../types';
-import { capitalize, ErrorNote, formatDate, StatusBadge } from '../ui';
+import { capitalize, ErrorNote, formatDate, StatusBadge, usePageTitle } from '../ui';
 import { Chat } from './Chat';
 
 export function MatchPage() {
@@ -20,6 +20,11 @@ function MatchView({ id }: { id: number }) {
   const [news, setNews] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const me = session!.username;
+
+  // The score in the tab helps when the match is open in the background
+  usePageTitle(state?.match.status === 'LIVE'
+    ? `${state.match.scoreTeamA} : ${state.match.scoreTeamB} ${state.match.court}`
+    : state?.match.court);
 
   const update = useCallback((next: MatchState) => {
     const previous = latest.current;

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api, ApiError, errorMessage } from '../api';
 import type { Match } from '../types';
-import { ErrorNote, Field } from '../ui';
+import { ErrorNote, Field, usePageTitle } from '../ui';
 
 /** Tomorrow at 18:00 in the format datetime-local expects. */
 function defaultDate() {
@@ -13,6 +13,7 @@ function defaultDate() {
 }
 
 export function CreateMatchPage() {
+  usePageTitle('Create match');
   const navigate = useNavigate();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);

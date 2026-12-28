@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { MatchList } from '../MatchList';
 import { useSession } from '../session';
 import type { MatchSummary, Page } from '../types';
-import { ErrorNote, useApi } from '../ui';
+import { ErrorNote, useApi, usePageTitle } from '../ui';
 
 const VIEWS = {
   upcoming: { label: 'Upcoming', query: 'status=OPEN,FULL' },
@@ -14,6 +14,7 @@ const VIEWS = {
 type View = keyof typeof VIEWS;
 
 export function MatchesPage() {
+  usePageTitle('Matches');
   const { session } = useSession();
   const [params, setParams] = useSearchParams();
   const requested = params.get('view') as View;
