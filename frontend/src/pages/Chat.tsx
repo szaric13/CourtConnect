@@ -19,7 +19,10 @@ export function Chat({ matchId, me }: { matchId: number; me: string }) {
 
   useEffect(() => {
     api<ChatMessage[]>('GET', `/matches/${matchId}/chat/history`)
-      .then(add)
+      .then((history) => {
+        add(history);
+        setError(null);
+      })
       .catch((e: unknown) => setError(errorMessage(e)));
   }, [matchId, connection]);
 

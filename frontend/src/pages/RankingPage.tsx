@@ -9,7 +9,7 @@ export function RankingPage() {
   usePageTitle('Ranking');
   const { session } = useSession();
   const [page, setPage] = useState(0);
-  const { data, error } = useApi<Page<RankingEntry>>(`/users/ranking?page=${page}`);
+  const { data, error, reload } = useApi<Page<RankingEntry>>(`/users/ranking?page=${page}`);
 
   return (
     <>
@@ -17,7 +17,7 @@ export function RankingPage() {
         <h1>Ranking</h1>
       </div>
       <p className="muted">Rating is 60% wins and 40% points per game, on a scale from 0 to 10.</p>
-      <ErrorNote>{error}</ErrorNote>
+      <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {data?.content.length === 0 && <p className="empty">The table starts with the first finished match.</p>}
       {data && data.content.length > 0 && (
         <div className="table-scroll">

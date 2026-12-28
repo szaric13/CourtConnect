@@ -27,7 +27,7 @@ function Profile({ username }: { username: string }) {
     `/matches?player=${encodeURIComponent(username)}&status=FINISHED&order=DESC&size=6`,
   );
 
-  if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <p className="muted">Loading profile…</p>;
+  if (!data) return error ? <ErrorNote onRetry={reload}>{error}</ErrorNote> : <p className="muted">Loading profile…</p>;
 
   const perGame = data.gamesPlayed ? (data.totalPoints / data.gamesPlayed).toFixed(1) : '0.0';
   const facts = [data.position && POSITIONS[data.position], data.heightCm && `${data.heightCm} cm`].filter(Boolean);

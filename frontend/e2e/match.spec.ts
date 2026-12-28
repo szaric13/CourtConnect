@@ -114,3 +114,36 @@ test('finds matches by court', async ({ browser }) => {
   await expect(page.getByRole('heading', { name: `Tašmajdan ${suffix}` })).toBeVisible();
   await expect(search).toHaveValue(`tašmajdan ${suffix}`);
 });
+
+test('recovers when loading fails', async ({ browser }) => {
+  const page = await signUp(browser, `iva_${suffix}`);
+  const court = `Banjica ${suffix}`;
+  await page.goto('/matches/new');
+  await page.getByLabel('Court', { exact: true }).fill(court);
+  await page.getByRole('button', { name: 'Create match' }).click();
+  await expect(page.getByRole('heading', { name: court })).toBeVisible();
+  const matchUrl = page.url();
+  const retry = page.getByRole('button', { name: 'Try again' });
+
+  // Results of the previous filter must not look like results of the new one
+  await page.goto(`/?court=${encodeURIComponent(court)}`);
+  await expect(page.getByRole('heading', { name: court })).toBeVisible();
+  await page.route('**/api/matches**', (route) => route.abort());
+  await page.getByRole('button', { name: 'My matches' }).click();
+  await expect(page.getByRole('alert')).toContainText('Cannot reach the server');
+  await expect(page.getByRole('heading', { name: court })).toHaveCount(0);
+  await page.unroute('**/api/matches**');
+  await retry.click();
+  await expect(page.getByRole('heading', { name: court })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  // Without live updates, which would load the match again as soon as they connect
+  await page.routeWebSocket('**/ws/**', () => {});
+  await page.route('**/api/matches/**', (route) => route.abort());
+  await page.goto(matchUrl);
+  await expect(page.getByRole('alert')).toContainText('Cannot reach the server');
+  await page.unroute('**/api/matches/**');
+  await retry.click();
+  await expect(page.getByRole('heading', { name: court })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

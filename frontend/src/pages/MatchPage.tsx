@@ -40,6 +40,8 @@ function MatchView({ id }: { id: number }) {
         api<Match>('GET', `/matches/${id}`),
         api<ScoreEvent[]>('GET', `/matches/${id}/score/events`),
       ]);
+      // Clears a failed first load, but not the reason an action was refused
+      if (!latest.current) setError(null);
       // An update may have arrived while loading; keep whichever is newer
       if (!latest.current || match.revision >= latest.current.match.revision) update({ match, events });
     } catch (e) {
@@ -85,7 +87,7 @@ function MatchView({ id }: { id: number }) {
     }
   }
 
-  if (!state) return error ? <ErrorNote>{error}</ErrorNote> : <p className="muted">Loading match…</p>;
+  if (!state) return error ? <ErrorNote onRetry={load}>{error}</ErrorNote> : <p className="muted">Loading match…</p>;
 
   const { match, events } = state;
   const mine = match.participants.find((p) => p.username === me);

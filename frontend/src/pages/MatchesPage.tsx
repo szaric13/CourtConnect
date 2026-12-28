@@ -25,7 +25,7 @@ export function MatchesPage() {
   // Leaves out matches that never started, but keeps those running a little late
   const [from] = useState(() => new Date(Date.now() - 3 * 3_600_000).toISOString());
 
-  const { data, error } = useApi<Page<MatchSummary>>(
+  const { data, error, reload } = useApi<Page<MatchSummary>>(
     `/matches?${VIEWS[view].query}&size=12&page=${page}`
       + (level && `&skillLevel=${level}`) + (court && `&court=${encodeURIComponent(court)}`) + (view === 'upcoming' ? `&from=${from}` : '')
       + (view === 'mine' ? `&player=${encodeURIComponent(session!.username)}` : ''),
@@ -62,7 +62,7 @@ export function MatchesPage() {
         </select>
       </div>
 
-      <ErrorNote>{error}</ErrorNote>
+      <ErrorNote onRetry={reload}>{error}</ErrorNote>
       {data?.content.length === 0 && court && <p className="empty">No matches at “{court}”.</p>}
       {data?.content.length === 0 && !court && (
         <p className="empty">No matches here yet. <Link to="/matches/new">Create one</Link> and invite your crew.</p>

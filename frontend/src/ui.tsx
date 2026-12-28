@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, errorMessage } from './api';
 import type { MatchStatus } from './types';
 
-/** Loads data for a page; `reload` fetches it again without clearing what is shown. */
+/**
+ * Loads data for a page; `reload` fetches it again without clearing what is shown.
+ * If another path fails to load, the data of the previous path is not returned.
+ */
 export function useApi<T>(path: string) {
-  const [data, setData] = useState<T | null>(null);
+  const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
@@ -13,7 +16,7 @@ export function useApi<T>(path: string) {
     api<T>('GET', path)
       .then((result) => {
         if (!current) return;
-        setData(result);
+        setLoaded({ path, data: result });
         setError(null);
       })
       .catch((e: unknown) => current && setError(errorMessage(e)));
@@ -23,7 +26,8 @@ export function useApi<T>(path: string) {
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  return { data, error, reload };
+  const outdated = error !== null && loaded?.path !== path;
+  return { data: loaded && !outdated ? loaded.data : null, error, reload };
 }
 
 /** Names the browser tab, so tabs, history and screen readers can tell pages apart. */
@@ -33,8 +37,14 @@ export function usePageTitle(title: string | undefined) {
   }, [title]);
 }
 
-export function ErrorNote({ children }: { children: ReactNode }) {
-  return children ? <p className="error" role="alert">{children}</p> : null;
+export function ErrorNote({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
+  if (!children) return null;
+  return (
+    <>
+      <p className="error" role="alert">{children}</p>
+      {onRetry && <button type="button" className="retry" onClick={onRetry}>Try again</button>}
+    </>
+  );
 }
 
 interface FieldProps {
