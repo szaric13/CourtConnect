@@ -22,7 +22,7 @@ test('two players fill a lobby, chat, play and see their statistics', async ({ b
   anaPage.on('dialog', (dialog) => dialog.accept());
 
   await anaPage.getByRole('link', { name: 'Create match' }).click();
-  await anaPage.getByLabel('Court').fill('Kalemegdan');
+  await anaPage.getByLabel('Court', { exact: true }).fill('Kalemegdan');
   await anaPage.getByLabel('Players').fill('2');
   await anaPage.getByRole('button', { name: 'Create match' }).click();
   await expect(anaPage.getByRole('heading', { name: 'Kalemegdan' })).toBeVisible();
@@ -81,4 +81,26 @@ test('shows why sign-in and registration fail', async ({ page }) => {
   await page.getByLabel('Password').fill('correct-horse-1');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('must be 3-30 letters, digits or underscores')).toBeVisible();
+});
+
+test('finds matches by court', async ({ browser }) => {
+  const page = await signUp(browser, `mila_${suffix}`);
+  for (const court of [`Ada ${suffix}`, `Tašmajdan ${suffix}`]) {
+    await page.goto('/matches/new');
+    await page.getByLabel('Court', { exact: true }).fill(court);
+    await page.getByRole('button', { name: 'Create match' }).click();
+    await expect(page.getByRole('heading', { name: court })).toBeVisible();
+  }
+
+  await page.goto('/');
+  const search = page.getByLabel('Search by court');
+  await search.fill(`tašmajdan ${suffix}`);
+  await expect(page.getByRole('heading', { name: `Tašmajdan ${suffix}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Ada ${suffix}` })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Live now' }).click();
+  await expect(page.getByText(`No matches at “tašmajdan ${suffix}”`)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: `Tašmajdan ${suffix}` })).toBeVisible();
+  await expect(search).toHaveValue(`tašmajdan ${suffix}`);
 });
