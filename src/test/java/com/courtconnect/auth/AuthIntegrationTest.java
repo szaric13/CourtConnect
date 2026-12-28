@@ -61,6 +61,33 @@ class AuthIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void loginIgnoresUsernameCase() throws Exception {
+        register("Ana");
+
+        String token = json(post("/api/auth/login", null, Map.of("username", "aNA", "password", PASSWORD))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("Ana"))).get("token").asText();
+
+        get("/api/users/me", token).andExpect(jsonPath("$.username").value("Ana"));
+    }
+
+    /** The database allows such accounts, so each must still reach its own. */
+    @Test
+    void loginNeverGuessesBetweenNamesThatDifferOnlyInCase() throws Exception {
+        register("ana");
+        register("luka");
+        jdbc.update("UPDATE users SET username = 'ANA' WHERE username = 'luka'");
+
+        for (String username : new String[]{"ana", "ANA"}) {
+            post("/api/auth/login", null, Map.of("username", username, "password", PASSWORD))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.username").value(username));
+        }
+        post("/api/auth/login", null, Map.of("username", "Ana", "password", PASSWORD))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void repeatedFailuresBlockLoginForThatAccountOnly() throws Exception {
         register("ana");
         register("luka");

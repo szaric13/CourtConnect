@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -59,7 +60,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request, String address) {
         rateLimiter.checkAllowed(request.getUsername(), address);
 
-        Optional<User> user = userRepository.findByUsername(request.getUsername());
+        Optional<User> user = findForLogin(request.getUsername());
         // Always check a hash, so response time does not reveal whether the user exists
         boolean passwordMatches = passwordEncoder.matches(
                 request.getPassword(), user.map(User::getPassword).orElse(dummyHash));
@@ -71,6 +72,17 @@ public class AuthService {
 
         rateLimiter.reset(request.getUsername(), address);
         return tokenFor(user.get());
+    }
+
+    /**
+     * Ignores case, like registration does. If older accounts differ only in case, the name must match exactly.
+     * One query either way, so response time does not reveal whether the user exists.
+     */
+    private Optional<User> findForLogin(String username) {
+        List<User> users = userRepository.findAllByUsernameIgnoreCase(username);
+        return users.size() == 1
+                ? Optional.of(users.getFirst())
+                : users.stream().filter(user -> user.getUsername().equals(username)).findFirst();
     }
 
     private AuthResponse tokenFor(User user) {
