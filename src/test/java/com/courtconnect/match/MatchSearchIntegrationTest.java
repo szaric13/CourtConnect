@@ -43,6 +43,21 @@ class MatchSearchIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void findsMatchesOfOnePlayer() throws Exception {
+        String ana = register("ana");
+        String luka = register("luka");
+        create(ana, "Kalemegdan", "2099-01-01T10:00:00Z", "BEGINNER");
+        create(luka, "Ada", "2099-01-02T10:00:00Z", "BEGINNER");
+        post("/api/matches/1/join", luka).andExpect(status().isOk());
+
+        assertTotal(ana, "player=ana", 1);
+        assertTotal(ana, "player=luka", 2);
+        assertTotal(ana, "player=luka&court=ada", 1);
+        assertTotal(ana, "player=nobody", 0);
+        get("/api/matches?player=ana", luka).andExpect(jsonPath("$.content[0].participantCount").value(2));
+    }
+
+    @Test
     void numberOfQueriesDoesNotGrowWithNumberOfMatches() throws Exception {
         String ana = register("ana");
         create(ana, "K", "2099-01-01T10:00:00Z", "BEGINNER");

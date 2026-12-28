@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { api, errorMessage } from '../api';
+import { MatchList } from '../MatchList';
 import { useSession } from '../session';
-import type { PlayerStats, Position } from '../types';
+import type { MatchSummary, Page, PlayerStats, Position } from '../types';
 import { ErrorNote, Field, useApi } from '../ui';
 
 const POSITIONS: Record<Position, string> = {
@@ -21,6 +22,9 @@ export function ProfilePage() {
 function Profile({ username }: { username: string }) {
   const { session } = useSession();
   const { data, error, reload } = useApi<PlayerStats>(`/users/${encodeURIComponent(username)}/stats`);
+  const { data: played } = useApi<Page<MatchSummary>>(
+    `/matches?player=${encodeURIComponent(username)}&status=FINISHED&order=DESC&size=6`,
+  );
 
   if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <p className="muted">Loading profile…</p>;
 
@@ -41,6 +45,12 @@ function Profile({ username }: { username: string }) {
         <div><dt>W-D-L</dt><dd>{data.wins}-{data.draws}-{data.losses}</dd></div>
         <div><dt>Points per game</dt><dd>{perGame}</dd></div>
       </dl>
+      {played && played.content.length > 0 && (
+        <section className="history">
+          <h2>Last matches</h2>
+          <MatchList matches={played.content} heading="h3" />
+        </section>
+      )}
       {session?.username === data.username && <ProfileForm profile={data} onSaved={reload} />}
     </>
   );

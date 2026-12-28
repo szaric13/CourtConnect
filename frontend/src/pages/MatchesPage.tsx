@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { MatchList } from '../MatchList';
+import { useSession } from '../session';
 import type { MatchSummary, Page } from '../types';
-import { capitalize, ErrorNote, formatDate, StatusBadge, useApi } from '../ui';
+import { ErrorNote, useApi } from '../ui';
 
 const VIEWS = {
   upcoming: { label: 'Upcoming', query: 'status=OPEN,FULL' },
   live: { label: 'Live now', query: 'status=LIVE' },
   finished: { label: 'Finished', query: 'status=FINISHED&order=DESC' },
+  mine: { label: 'My matches', query: 'order=DESC' },
 };
 type View = keyof typeof VIEWS;
 
 export function MatchesPage() {
+  const { session } = useSession();
   const [params, setParams] = useSearchParams();
   const requested = params.get('view') as View;
   const view: View = requested in VIEWS ? requested : 'upcoming';
@@ -22,7 +26,8 @@ export function MatchesPage() {
 
   const { data, error } = useApi<Page<MatchSummary>>(
     `/matches?${VIEWS[view].query}&size=12&page=${page}`
-      + (level && `&skillLevel=${level}`) + (court && `&court=${encodeURIComponent(court)}`) + (view === 'upcoming' ? `&from=${from}` : ''),
+      + (level && `&skillLevel=${level}`) + (court && `&court=${encodeURIComponent(court)}`) + (view === 'upcoming' ? `&from=${from}` : '')
+      + (view === 'mine' ? `&player=${encodeURIComponent(session!.username)}` : ''),
   );
   const { data: online } = useApi<string[]>('/users/online');
 
@@ -61,23 +66,7 @@ export function MatchesPage() {
       {data?.content.length === 0 && !court && (
         <p className="empty">No matches here yet. <Link to="/matches/new">Create one</Link> and invite your crew.</p>
       )}
-      <ul className="match-list">
-        {data?.content.map((match) => (
-          <li key={match.id}>
-            <Link to={`/matches/${match.id}`}>
-              <StatusBadge status={match.status} />
-              <h2>{match.court}</h2>
-              <p>{formatDate(match.dateTime)}</p>
-              <p className="muted">{capitalize(match.skillLevel)}, by {match.creatorUsername}</p>
-              <strong className="figure">
-                {match.status === 'LIVE' || match.status === 'FINISHED'
-                  ? `${match.scoreTeamA} : ${match.scoreTeamB}`
-                  : `${match.participantCount}/${match.playersNeeded}`}
-              </strong>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {data && <MatchList matches={data.content} />}
       {data && <Pager page={data} onChange={(p) => change({ page: String(p) })} />}
     </>
   );

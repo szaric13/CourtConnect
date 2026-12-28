@@ -37,10 +37,12 @@ public class MatchController {
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
             @RequestParam(required = false) String court,
+            @RequestParam(required = false) String player,
             @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "ASC") Sort.Direction order) {
-        return matchService.findMatches(new MatchFilter(status, skillLevel, from, to, court), page, size, order);
+        return matchService.findMatches(new MatchFilter(status, skillLevel, from, to, court, player),
+                page, size, order);
     }
 
     @GetMapping("/{id}")

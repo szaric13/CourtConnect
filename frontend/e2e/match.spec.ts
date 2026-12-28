@@ -65,6 +65,13 @@ test('two players fill a lobby, chat, play and see their statistics', async ({ b
   await lukaPage.goto('/ranking');
   await expect(lukaPage.getByRole('row').filter({ hasText: ana })).toContainText('1-0-0');
   await expect(lukaPage.getByRole('row').filter({ hasText: luka })).toContainText('0-0-1');
+
+  // The match stays in both players' history
+  await lukaPage.goto(`/players/${ana}`);
+  await expect(lukaPage.getByRole('link', { name: /Kalemegdan/ })).toContainText('4 : 0');
+  await lukaPage.getByRole('link', { name: 'Matches', exact: true }).click();
+  await lukaPage.getByRole('button', { name: 'My matches' }).click();
+  await expect(lukaPage.getByRole('link', { name: /Kalemegdan/ })).toHaveCount(1);
 });
 
 test('shows why sign-in and registration fail', async ({ page }) => {
