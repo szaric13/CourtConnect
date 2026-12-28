@@ -96,8 +96,8 @@ To change the schema, add the next `V<number>__<description>.sql`; don't edit on
 ## Known limitations
 
 - The login token is kept in `localStorage` and cannot be revoked before it expires.
-- If Redis is down the app keeps working, but logins and score updates take a few seconds longer, and
-  failed logins are not limited.
+- If Redis is down the app keeps working, but failed logins are not limited, and every few seconds one
+  request is slow because it checks whether Redis is back.
 
 ## Deployment
 

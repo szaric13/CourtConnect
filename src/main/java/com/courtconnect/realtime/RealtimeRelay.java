@@ -1,11 +1,11 @@
 package com.courtconnect.realtime;
 
+import com.courtconnect.common.RedisGuard;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -32,17 +32,16 @@ public class RealtimeRelay implements MessageListener {
     public static final String CHANNEL = "courtconnect:realtime";
 
     private final StringRedisTemplate redis;
+    private final RedisGuard guard;
     private final SimpMessagingTemplate messagingTemplate;
     private final SimpUserRegistry localUsers;
     private final ObjectMapper objectMapper;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void publish(RealtimeMessage message) throws JsonProcessingException {
-        try {
-            redis.convertAndSend(CHANNEL, objectMapper.writeValueAsString(message));
-        } catch (DataAccessException ex) {
+        String json = objectMapper.writeValueAsString(message);
+        if (!guard.run(() -> redis.convertAndSend(CHANNEL, json))) {
             // The change is already saved; at least clients of this instance get it
-            log.warn("Redis is unavailable, delivering to local clients only: {}", ex.getMessage());
             deliver(message.destination(), message.payload(), message.formerPlayer());
         }
     }
