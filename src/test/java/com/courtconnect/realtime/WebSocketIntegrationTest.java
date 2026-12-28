@@ -108,6 +108,23 @@ class WebSocketIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void playerWhoLeavesStopsReceivingChat() throws Exception {
+        try (var anaClient = new StompTestClient(port, ana); var lukaClient = new StompTestClient(port, luka)) {
+            var anaChat = anaClient.subscribe(topic + "/chat");
+            var lukaChat = lukaClient.subscribe(topic + "/chat");
+            var lukaLobby = lukaClient.subscribe(topic);
+
+            post(match + "/leave", luka).andExpect(status().isOk());
+            assertThat(lukaLobby.poll(5, TimeUnit.SECONDS)).isNotNull();
+            anaClient.send("/app/chat.sendMessage", Map.of("matchId", matchId, "content", "he is gone"));
+
+            assertThat(anaChat.poll(5, TimeUnit.SECONDS)).isNotNull();
+            assertThat(lukaChat.poll(500, TimeUnit.MILLISECONDS)).isNull();
+            assertThat(lukaClient.isConnected()).isTrue();
+        }
+    }
+
+    @Test
     void lobbyChangesArePushedToAnySignedInUser() throws Exception {
         try (var client = new StompTestClient(port, outsider)) {
             var received = client.subscribe(topic);

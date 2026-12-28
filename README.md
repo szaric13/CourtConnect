@@ -96,7 +96,6 @@ To change the schema, add the next `V<number>__<description>.sql`; don't edit on
 ## Known limitations
 
 - The login token is kept in `localStorage` and cannot be revoked before it expires.
-- A player who leaves a match keeps getting its chat until their connection closes.
 - If Redis is down the app keeps working, but logins and score updates take a few seconds longer, and
   failed logins are not limited.
 

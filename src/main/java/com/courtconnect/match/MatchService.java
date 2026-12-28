@@ -54,7 +54,9 @@ public class MatchService {
 
     @Transactional
     public MatchResponse leaveMatch(Long id, String username) {
-        return change(id, username, Match::leave);
+        MatchResponse response = apply(id, username, Match::leave);
+        events.publishEvent(RealtimeMessage.playerLeft(id, response, username));
+        return response;
     }
 
     @Transactional
@@ -117,12 +119,16 @@ public class MatchService {
 
     /** Applies a change and sends the new state to everyone watching the match. */
     private MatchResponse change(Long id, String username, BiConsumer<Match, User> action) {
+        MatchResponse response = apply(id, username, action);
+        events.publishEvent(RealtimeMessage.match(id, response));
+        return response;
+    }
+
+    private MatchResponse apply(Long id, String username, BiConsumer<Match, User> action) {
         Match match = lockMatch(id);
         action.accept(match, findUser(username));
         match.nextRevision();
-        MatchResponse response = MatchMapper.toResponse(match);
-        events.publishEvent(RealtimeMessage.match(id, response));
-        return response;
+        return MatchMapper.toResponse(match);
     }
 
     /** Every change must start here; see MatchRepository#findByIdForUpdate. */
