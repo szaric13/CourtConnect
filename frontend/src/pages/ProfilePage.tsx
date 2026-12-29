@@ -4,7 +4,7 @@ import { api, errorMessage } from '../api';
 import { MatchList } from '../MatchList';
 import { useSession } from '../session';
 import type { MatchSummary, Page, PlayerStats, Position } from '../types';
-import { ErrorNote, Field, useApi, usePageTitle } from '../ui';
+import { ErrorNote, Field, NotFound, useApi, usePageTitle } from '../ui';
 
 const POSITIONS: Record<Position, string> = {
   PG: 'Point guard',
@@ -22,11 +22,12 @@ export function ProfilePage() {
 function Profile({ username }: { username: string }) {
   usePageTitle(username);
   const { session } = useSession();
-  const { data, error, reload } = useApi<PlayerStats>(`/users/${encodeURIComponent(username)}/stats`);
+  const { data, error, notFound, reload } = useApi<PlayerStats>(`/users/${encodeURIComponent(username)}/stats`);
   const { data: played } = useApi<Page<MatchSummary>>(
     `/matches?player=${encodeURIComponent(username)}&status=FINISHED&order=DESC&size=6`,
   );
 
+  if (notFound) return <NotFound what="Player" />;
   if (!data) return error ? <ErrorNote onRetry={reload}>{error}</ErrorNote> : <p className="muted">Loading profile…</p>;
 
   const perGame = data.gamesPlayed ? (data.totalPoints / data.gamesPlayed).toFixed(1) : '0.0';

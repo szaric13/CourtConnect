@@ -147,3 +147,24 @@ test('recovers when loading fails', async ({ browser }) => {
   await expect(page.getByRole('heading', { name: court })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('explains addresses that lead nowhere', async ({ browser }) => {
+  const page = await signUp(browser, `sara_${suffix}`);
+  let connections = 0;
+  page.on('websocket', () => connections++);
+
+  await page.goto('/matches/abc');
+  await expect(page.getByRole('heading', { name: 'Match not found' })).toBeVisible();
+  await expect(page).toHaveTitle('Match not found | CourtConnect');
+  await page.waitForTimeout(3000); // longer than the pause before a reconnect
+  const lost = connections;
+  await page.waitForTimeout(3000);
+  expect(connections, 'keeps reconnecting').toBe(lost);
+
+  await page.goto('/matches/999999999');
+  await expect(page.getByRole('heading', { name: 'Match not found' })).toBeVisible();
+  await page.goto(`/players/nobody_${suffix}`);
+  await expect(page.getByRole('heading', { name: 'Player not found' })).toBeVisible();
+  await page.getByRole('link', { name: 'See all matches' }).click();
+  await expect(page.getByRole('heading', { name: 'Matches', exact: true })).toBeVisible();
+});

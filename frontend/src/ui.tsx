@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { api, errorMessage } from './api';
+import { Link } from 'react-router';
+import { api, errorMessage, isNotFound } from './api';
 import type { MatchStatus } from './types';
 
 /**
@@ -8,7 +9,7 @@ import type { MatchStatus } from './types';
  */
 export function useApi<T>(path: string) {
   const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export function useApi<T>(path: string) {
         setLoaded({ path, data: result });
         setError(null);
       })
-      .catch((e: unknown) => current && setError(errorMessage(e)));
+      .catch((e: unknown) => current && setError(e));
     return () => {
       current = false;
     };
@@ -27,7 +28,12 @@ export function useApi<T>(path: string) {
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const outdated = error !== null && loaded?.path !== path;
-  return { data: loaded && !outdated ? loaded.data : null, error, reload };
+  return {
+    data: loaded && !outdated ? loaded.data : null,
+    error: error === null ? null : errorMessage(error),
+    notFound: isNotFound(error),
+    reload,
+  };
 }
 
 /** Names the browser tab, so tabs, history and screen readers can tell pages apart. */
@@ -44,6 +50,17 @@ export function ErrorNote({ children, onRetry }: { children: ReactNode; onRetry?
       <p className="error" role="alert">{children}</p>
       {onRetry && <button type="button" className="retry" onClick={onRetry}>Try again</button>}
     </>
+  );
+}
+
+/** For addresses that lead nowhere, where trying again would not help. */
+export function NotFound({ what }: { what: string }) {
+  usePageTitle(`${what} not found`);
+  return (
+    <div className="empty">
+      <h1>{what} not found</h1>
+      <p>The link may be wrong or incomplete. <Link to="/">See all matches</Link></p>
+    </div>
   );
 }
 

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { api, errorMessage } from '../api';
+import { api, errorMessage, isNotFound } from '../api';
 import { applyMatch, applyScore, isConsistent, lobbyNews, pointsOf, type MatchState } from '../matchState';
 import { useSession, useSubscription } from '../session';
 import type { Match, Participant, ScoreEvent, ScoreUpdate, Team } from '../types';
-import { capitalize, ErrorNote, formatDate, StatusBadge, usePageTitle } from '../ui';
+import { capitalize, ErrorNote, formatDate, NotFound, StatusBadge, usePageTitle } from '../ui';
 import { Chat } from './Chat';
 
 export function MatchPage() {
   const id = Number(useParams().id);
+  // The server closes the connection of a client that asks for updates of an impossible match
+  if (!Number.isSafeInteger(id) || id < 1) return <NotFound what="Match" />;
   return <MatchView key={id} id={id} />;
 }
 
@@ -17,6 +19,7 @@ function MatchView({ id }: { id: number }) {
   const [state, setState] = useState<MatchState | null>(null);
   const latest = useRef<MatchState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [news, setNews] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const me = session!.username;
@@ -45,6 +48,7 @@ function MatchView({ id }: { id: number }) {
       // An update may have arrived while loading; keep whichever is newer
       if (!latest.current || match.revision >= latest.current.match.revision) update({ match, events });
     } catch (e) {
+      setNotFound(isNotFound(e));
       setError(errorMessage(e));
     }
   }, [id, update]);
@@ -87,6 +91,7 @@ function MatchView({ id }: { id: number }) {
     }
   }
 
+  if (notFound) return <NotFound what="Match" />;
   if (!state) return error ? <ErrorNote onRetry={load}>{error}</ErrorNote> : <p className="muted">Loading match…</p>;
 
   const { match, events } = state;
