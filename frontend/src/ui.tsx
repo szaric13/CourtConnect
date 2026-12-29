@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { cloneElement, useCallback, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, errorMessage, isNotFound } from './api';
 import type { MatchStatus } from './types';
@@ -68,17 +68,33 @@ interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
-  children: ReactNode;
+  children: ReactElement<{ id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }>;
 }
 
+/** Labels one input and tells screen readers about its hint or error. */
 export function Field({ label, hint, error, children }: FieldProps) {
+  const id = useId();
+  const note = error ?? hint;
   return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {error ? <small className="error">{error}</small> : hint && <small>{hint}</small>}
-    </label>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {cloneElement(children, {
+        id,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': note ? `${id}-note` : undefined,
+      })}
+      {note && <small id={`${id}-note`} className={error ? 'error' : undefined}>{note}</small>}
+    </div>
   );
+}
+
+/** Moves focus to the first field the server refused. Put the returned ref on the form. */
+export function useInvalidFieldFocus(error: unknown) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [error]);
+  return form;
 }
 
 const STATUS_LABELS: Record<MatchStatus, string> = {

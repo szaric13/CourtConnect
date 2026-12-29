@@ -91,6 +91,12 @@ test('shows why sign-in and registration fail', async ({ page }) => {
   await page.getByLabel('Password').fill('correct-horse-1');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('must be 3-30 letters, digits or underscores')).toBeVisible();
+
+  // Focus and the reason reach people who use a keyboard or a screen reader
+  const username = page.getByRole('textbox', { name: 'Username', exact: true });
+  await expect(username).toBeFocused();
+  await expect(username).toHaveAttribute('aria-invalid', 'true');
+  await expect(username).toHaveAccessibleDescription('must be 3-30 letters, digits or underscores');
 });
 
 test('finds matches by court', async ({ browser }) => {

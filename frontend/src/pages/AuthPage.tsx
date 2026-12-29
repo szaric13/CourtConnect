@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { api, ApiError, errorMessage } from '../api';
 import { useSession } from '../session';
 import type { Session } from '../types';
-import { ErrorNote, Field, usePageTitle } from '../ui';
+import { ErrorNote, Field, useInvalidFieldFocus, usePageTitle } from '../ui';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { signIn } = useSession();
@@ -13,6 +13,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register';
   usePageTitle(registering ? 'Create account' : 'Sign in');
   const fieldErrors = error instanceof ApiError ? error.fieldErrors : {};
+  const formRef = useInvalidFieldFocus(error);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,7 +35,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <h1>CourtConnect</h1>
         <p>Find a pickup game, fill the teams and follow every basket live.</p>
       </div>
-      <form onSubmit={submit} className="panel">
+      <form ref={formRef} onSubmit={submit} className="panel">
         <h2>{registering ? 'Create account' : 'Sign in'}</h2>
         <Field label="Username" error={fieldErrors.username} hint={registering ? '3-30 letters, digits or underscores' : undefined}>
           <input name="username" autoComplete="username" autoCapitalize="none" required />

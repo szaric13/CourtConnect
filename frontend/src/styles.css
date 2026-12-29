@@ -51,7 +51,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 input, select { width: 100%; }
 
 .field { display: grid; gap: 0.3rem; }
-.field > span { font-weight: 600; }
+.field > label { font-weight: 600; }
 .error { color: var(--error); }
 .retry { justify-self: start; }
 .panel { background: var(--surface); border-radius: 0.75rem; padding: 1.25rem; display: grid; gap: 1rem; align-content: start; min-width: 0; }

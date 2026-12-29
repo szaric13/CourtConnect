@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api, ApiError, errorMessage } from '../api';
 import type { Match } from '../types';
-import { ErrorNote, Field, usePageTitle } from '../ui';
+import { ErrorNote, Field, useInvalidFieldFocus, usePageTitle } from '../ui';
 
 /** Tomorrow at 18:00 in the format datetime-local expects. */
 function defaultDate() {
@@ -18,6 +18,7 @@ export function CreateMatchPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const fieldErrors = error instanceof ApiError ? error.fieldErrors : {};
+  const formRef = useInvalidFieldFocus(error);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,7 +40,7 @@ export function CreateMatchPage() {
   }
 
   return (
-    <form onSubmit={submit} className="panel narrow">
+    <form ref={formRef} onSubmit={submit} className="panel narrow">
       <h1>Create match</h1>
       <Field label="Court" error={fieldErrors.court}>
         <input name="court" maxLength={100} placeholder="Kalemegdan" required />
