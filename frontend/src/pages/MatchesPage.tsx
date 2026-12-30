@@ -29,8 +29,9 @@ export function MatchesPage() {
     `/matches?${VIEWS[view].query}&size=12&page=${page}`
       + (level && `&skillLevel=${level}`) + (court && `&court=${encodeURIComponent(court)}`) + (view === 'upcoming' ? `&from=${from}` : '')
       + (view === 'mine' ? `&player=${encodeURIComponent(session!.username)}` : ''),
+    { autoRefresh: true },
   );
-  const { data: online } = useApi<string[]>('/users/online');
+  const { data: online } = useApi<string[]>('/users/online', { autoRefresh: true });
 
   function change(next: Record<string, string>, options?: { replace: boolean }) {
     const all = { view, level, court, ...next };

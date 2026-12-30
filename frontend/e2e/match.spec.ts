@@ -197,3 +197,29 @@ test('going back returns to the same page of the ranking', async ({ browser }) =
   await page.goBack();
   await expect(page.getByText('Page 2 of 3')).toBeVisible();
 });
+
+test('an open list picks up new matches and players', async ({ browser }) => {
+  const court = `Zvezdara ${suffix}`;
+  const context = await browser.newContext();
+  const watching = await context.newPage();
+  await watching.clock.install();
+  const creating = await signUp(browser, `vuk_${suffix}`);
+  await watching.goto('/register');
+  await watching.getByLabel('Username').fill(`tara_${suffix}`);
+  await watching.getByLabel('Email').fill(`tara_${suffix}@example.com`);
+  await watching.getByLabel('Password').fill('correct-horse-1');
+  await watching.getByRole('button', { name: 'Create account' }).click();
+  await watching.getByLabel('Search by court').fill(court);
+  await watching.clock.runFor(1000);
+  await expect(watching.getByText(`No matches at “${court}”`)).toBeVisible();
+
+  await creating.goto('/matches/new');
+  await creating.getByLabel('Court', { exact: true }).fill(court);
+  await creating.getByRole('button', { name: 'Create match' }).click();
+  await expect(creating.getByRole('heading', { name: court })).toBeVisible();
+
+  const online = watching.waitForResponse('**/api/users/online');
+  await watching.clock.runFor(30_000);
+  await online;
+  await expect(watching.getByRole('heading', { name: court })).toBeVisible();
+});

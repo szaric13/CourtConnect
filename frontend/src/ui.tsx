@@ -3,11 +3,14 @@ import { Link } from 'react-router';
 import { api, errorMessage, isNotFound } from './api';
 import type { MatchStatus } from './types';
 
+const REFRESH_AFTER = 30_000;
+
 /**
  * Loads data for a page; `reload` fetches it again without clearing what is shown.
  * If another path fails to load, the data of the previous path is not returned.
+ * With `autoRefresh` it loads again every 30 seconds while the page is visible.
  */
-export function useApi<T>(path: string) {
+export function useApi<T>(path: string, { autoRefresh = false } = {}) {
   const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [version, setVersion] = useState(0);
@@ -27,6 +30,28 @@ export function useApi<T>(path: string) {
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  // Counts from the last answer, so a slow server is never asked again before it replies
+  const answered = loaded !== null || error !== null;
+  useEffect(() => {
+    if (!autoRefresh || !answered) return;
+    let due = false;
+    const refresh = () => {
+      if (!due || document.visibilityState !== 'visible') return;
+      due = false;
+      reload();
+    };
+    const timer = setTimeout(() => {
+      due = true;
+      refresh();
+    }, REFRESH_AFTER);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [autoRefresh, answered, loaded, error, reload]);
+
   const outdated = error !== null && loaded?.path !== path;
   return {
     data: loaded && !outdated ? loaded.data : null,
