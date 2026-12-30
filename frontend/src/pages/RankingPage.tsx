@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useSession } from '../session';
 import type { Page, RankingEntry } from '../types';
 import { ErrorNote, useApi, usePageTitle } from '../ui';
@@ -8,7 +7,8 @@ import { Pager } from './MatchesPage';
 export function RankingPage() {
   usePageTitle('Ranking');
   const { session } = useSession();
-  const [page, setPage] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const page = Number(params.get('page') ?? 0) || 0;
   const { data, error, reload } = useApi<Page<RankingEntry>>(`/users/ranking?page=${page}`);
 
   return (
@@ -40,7 +40,7 @@ export function RankingPage() {
           </table>
         </div>
       )}
-      {data && <Pager page={data} onChange={setPage} />}
+      {data && <Pager page={data} onChange={(p) => setParams(p ? { page: String(p) } : {})} />}
     </>
   );
 }

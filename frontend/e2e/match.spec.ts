@@ -174,3 +174,26 @@ test('explains addresses that lead nowhere', async ({ browser }) => {
   await page.getByRole('link', { name: 'See all matches' }).click();
   await expect(page.getByRole('heading', { name: 'Matches', exact: true })).toBeVisible();
 });
+
+test('going back returns to the same page of the ranking', async ({ browser }) => {
+  const name = `nina_${suffix}`;
+  const page = await signUp(browser, name);
+  // Three pages would need dozens of finished matches, so the server's answer is made up
+  await page.route('**/api/users/ranking?*', (route) => {
+    const number = Number(new URL(route.request().url()).searchParams.get('page'));
+    const player = {
+      username: name, position: null, heightCm: null, rating: 5, gamesPlayed: 1, wins: 1, draws: 0, losses: 0, totalPoints: 3,
+    };
+    return route.fulfill({
+      json: { content: [{ rank: number * 20 + 1, player }], page: number, size: 20, totalElements: 41, totalPages: 3 },
+    });
+  });
+
+  await page.getByRole('link', { name: 'Ranking' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+  await page.getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+});
