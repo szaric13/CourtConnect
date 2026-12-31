@@ -58,7 +58,7 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request, String address) {
-        rateLimiter.checkAllowed(request.getUsername(), address);
+        rateLimiter.startAttempt(request.getUsername(), address);
 
         Optional<User> user = findForLogin(request.getUsername());
         // Always check a hash, so response time does not reveal whether the user exists
@@ -66,11 +66,10 @@ public class AuthService {
                 request.getPassword(), user.map(User::getPassword).orElse(dummyHash));
 
         if (user.isEmpty() || !passwordMatches) {
-            rateLimiter.recordFailure(request.getUsername(), address);
             throw ApiException.unauthorized("Invalid username or password");
         }
 
-        rateLimiter.reset(request.getUsername(), address);
+        rateLimiter.recordSuccess(request.getUsername(), address);
         return tokenFor(user.get());
     }
 

@@ -24,39 +24,45 @@ public class LoginRateLimiter {
     static final int MAX_FAILURES_PER_ADDRESS = 50;
     private static final Duration WINDOW = Duration.ofMinutes(15);
 
-    // INCR and EXPIRE in one step, so a counter can never be left without an expiry
-    private static final RedisScript<Long> INCREMENT = RedisScript.of("""
-            local count = redis.call('INCR', KEYS[1])
-            if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-            return count
+    // One step, so parallel guesses cannot all pass the check before any of them is counted,
+    // and a counter can never be left without an expiry
+    private static final RedisScript<Boolean> START_ATTEMPT = RedisScript.of("""
+            for i, key in ipairs(KEYS) do
+                if tonumber(redis.call('GET', key) or 0) >= tonumber(ARGV[i + 1]) then return false end
+            end
+            for _, key in ipairs(KEYS) do
+                if redis.call('INCR', key) == 1 then redis.call('EXPIRE', key, ARGV[1]) end
+            end
+            return true
+            """, Boolean.class);
+
+    private static final RedisScript<Long> TAKE_BACK_ATTEMPT = RedisScript.of("""
+            redis.call('DEL', KEYS[1])
+            if redis.call('EXISTS', KEYS[2]) == 1 then return redis.call('DECR', KEYS[2]) end
+            return 0
             """, Long.class);
 
     private final StringRedisTemplate redis;
     private final RedisGuard guard;
 
-    public void checkAllowed(String username, String address) {
-        boolean blocked = guard.get(() -> count(accountKey(username, address)) >= MAX_FAILURES_PER_ACCOUNT
-                || count(addressKey(address)) >= MAX_FAILURES_PER_ADDRESS, false);
-        if (blocked) {
+    /** Counts the attempt as failed until {@link #recordSuccess} says otherwise. */
+    public void startAttempt(String username, String address) {
+        boolean allowed = guard.get(() -> redis.execute(START_ATTEMPT, keys(username, address),
+                String.valueOf(WINDOW.toSeconds()),
+                String.valueOf(MAX_FAILURES_PER_ACCOUNT),
+                String.valueOf(MAX_FAILURES_PER_ADDRESS)), true);
+        if (!allowed) {
             throw ApiException.tooManyRequests("Too many failed logins, try again later");
         }
     }
 
-    public void recordFailure(String username, String address) {
-        guard.run(() -> {
-            for (String key : List.of(accountKey(username, address), addressKey(address))) {
-                redis.execute(INCREMENT, List.of(key), String.valueOf(WINDOW.toSeconds()));
-            }
-        });
+    /** Clears the failures of the account; those of the address stay, without this attempt. */
+    public void recordSuccess(String username, String address) {
+        guard.run(() -> redis.execute(TAKE_BACK_ATTEMPT, keys(username, address)));
     }
 
-    public void reset(String username, String address) {
-        guard.run(() -> redis.delete(accountKey(username, address)));
-    }
-
-    private long count(String key) {
-        String value = redis.opsForValue().get(key);
-        return value == null ? 0 : Long.parseLong(value);
+    private static List<String> keys(String username, String address) {
+        return List.of(accountKey(username, address), addressKey(address));
     }
 
     private static String accountKey(String username, String address) {

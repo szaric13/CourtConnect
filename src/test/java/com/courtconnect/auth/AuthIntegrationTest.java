@@ -5,7 +5,12 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.http.MediaType;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -101,5 +106,33 @@ class AuthIntegrationTest extends IntegrationTest {
                 .andExpect(status().isTooManyRequests());
         post("/api/auth/login", null, Map.of("username", "luka", "password", PASSWORD))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void guessingInParallelDoesNotGetAroundTheLimit() throws Exception {
+        register("ana");
+
+        List<Callable<Integer>> guesses = Collections.nCopies(30, () ->
+                post("/api/auth/login", null, Map.of("username", "ana", "password", "wrong"))
+                        .andReturn().getResponse().getStatus());
+        List<Integer> statuses = new ArrayList<>();
+        try (var executor = Executors.newFixedThreadPool(guesses.size())) {
+            for (var guess : executor.invokeAll(guesses)) {
+                statuses.add(guess.get());
+            }
+        }
+
+        assertThat(statuses).containsOnly(401, 429);
+        assertThat(Collections.frequency(statuses, 401)).isEqualTo(LoginRateLimiter.MAX_FAILURES_PER_ACCOUNT);
+    }
+
+    @Test
+    void successfulLoginsDoNotCountTowardsTheLimit() throws Exception {
+        register("ana");
+
+        for (int i = 0; i <= LoginRateLimiter.MAX_FAILURES_PER_ADDRESS; i++) {
+            post("/api/auth/login", null, Map.of("username", "ana", "password", PASSWORD))
+                    .andExpect(status().isOk());
+        }
     }
 }
