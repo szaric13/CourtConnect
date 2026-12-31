@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../api';
 import { useSession, useSubscription } from '../session';
 import type { ChatMessage } from '../types';
-import { ErrorNote } from '../ui';
+import { ErrorNote, formatMessageTime } from '../ui';
 
 export function Chat({ matchId, me }: { matchId: number; me: string }) {
   const { connection } = useSession();
@@ -54,9 +54,7 @@ export function Chat({ matchId, me }: { matchId: number; me: string }) {
         {messages.map((message) => (
           <li key={message.id} className={message.username === me ? 'mine' : undefined}>
             <b>{message.username}</b>
-            <time dateTime={message.timestamp}>
-              {new Date(message.timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-            </time>
+            <time dateTime={message.timestamp}>{formatMessageTime(message.timestamp)}</time>
             <p>{message.content}</p>
           </li>
         ))}

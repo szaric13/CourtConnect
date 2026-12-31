@@ -140,6 +140,15 @@ export function formatDate(iso: string) {
   });
 }
 
+/** The time alone for today, with the date for older days. */
+export function formatMessageTime(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+  return date.toDateString() === now.toDateString()
+    ? date.toLocaleTimeString('en-GB', time)
+    : date.toLocaleString('en-GB', { day: 'numeric', month: 'short', ...time });
+}
+
 export function capitalize(text: string) {
   return text.charAt(0) + text.slice(1).toLowerCase();
 }
