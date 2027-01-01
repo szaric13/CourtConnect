@@ -53,6 +53,20 @@ test('two players fill a lobby, chat, play and see their statistics', async ({ b
   await anaPage.getByRole('button', { name: 'Undo last basket' }).click();
   await expect(lukaPage.getByTestId('score')).toHaveText('3 : 0');
 
+  // The keyboard stays on the same button, so the next basket needs only another Enter
+  const onePoint = anaPage.getByRole('button', { name: `${luka} plus 1` });
+  await onePoint.press('Enter');
+  await expect(anaPage.getByTestId('score')).toHaveText('3 : 1');
+  await expect(onePoint).toBeFocused();
+  await anaPage.keyboard.down('Enter');
+  await expect(anaPage.getByTestId('score')).toHaveText('3 : 2');
+  await anaPage.keyboard.down('Enter'); // the same key, still held
+  await anaPage.keyboard.up('Enter');
+  await anaPage.getByRole('button', { name: 'Undo last basket' }).click();
+  await expect(anaPage.getByTestId('score')).toHaveText('3 : 1');
+  await anaPage.getByRole('button', { name: 'Undo last basket' }).click();
+  await expect(lukaPage.getByTestId('score')).toHaveText('3 : 0');
+
   // A dropped connection catches up on its own
   await lukaPage.context().setOffline(true);
   await anaPage.getByRole('button', { name: `${ana} plus 1` }).click();

@@ -43,9 +43,9 @@ button, .button, input, select {
   padding: 0 1rem;
 }
 button, .button { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; text-decoration: none; cursor: pointer; }
-button:hover:not(:disabled), .button:hover { border-color: var(--muted); }
+button:hover:not(:disabled, [aria-disabled='true']), .button:hover { border-color: var(--muted); }
 button[aria-pressed='true'] { border-color: var(--chalk); background: var(--chalk); color: var(--asphalt); }
-button:disabled { opacity: 0.5; cursor: default; }
+button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: default; }
 .primary { background: var(--a); border-color: var(--a); color: var(--asphalt); }
 .link { padding: 0; background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
 input, select { width: 100%; }

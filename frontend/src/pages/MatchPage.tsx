@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { api, errorMessage, isNotFound } from '../api';
 import { applyMatch, applyScore, isConsistent, lobbyNews, pointsOf, type MatchState } from '../matchState';
@@ -22,6 +22,7 @@ function MatchView({ id }: { id: number }) {
   const [notFound, setNotFound] = useState(false);
   const [news, setNews] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const acting = useRef(false);
   const me = session!.username;
 
   // The score in the tab helps when the match is open in the background
@@ -76,7 +77,10 @@ function MatchView({ id }: { id: number }) {
   });
   useSubscription<ScoreUpdate>(`/topic/match/${id}/score`, receiveScore);
 
+  // Buttons are not disabled meanwhile, because a disabled button loses keyboard focus
   async function act(method: string, path: string, body?: unknown) {
+    if (acting.current) return;
+    acting.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -87,6 +91,7 @@ function MatchView({ id }: { id: number }) {
       setError(errorMessage(e));
       void load();
     } finally {
+      acting.current = false;
       setBusy(false);
     }
   }
@@ -123,19 +128,19 @@ function MatchView({ id }: { id: number }) {
       {inLobby && (
         <section className="lobby-actions" aria-label="Your place">
           {!mine && match.status === 'OPEN' && (
-            <button className="primary" disabled={busy} onClick={() => act('POST', '/join')}>Join match</button>
+            <button className="primary" aria-disabled={busy} onClick={() => act('POST', '/join')}>Join match</button>
           )}
           {!mine && match.status === 'FULL' && <p>This match is full. You can still watch it live.</p>}
           {mine && (
             <>
-              <button aria-pressed={mine.team === 'A'} disabled={busy} onClick={() => act('POST', '/team/A')}>Team A</button>
-              <button aria-pressed={mine.team === 'B'} disabled={busy} onClick={() => act('POST', '/team/B')}>Team B</button>
+              <button aria-pressed={mine.team === 'A'} aria-disabled={busy} onClick={() => act('POST', '/team/A')}>Team A</button>
+              <button aria-pressed={mine.team === 'B'} aria-disabled={busy} onClick={() => act('POST', '/team/B')}>Team B</button>
               {mine.team && (
-                <button className="primary" disabled={busy} onClick={() => act('POST', '/ready')}>
+                <button className="primary" aria-disabled={busy} onClick={() => act('POST', '/ready')}>
                   {mine.ready ? 'Not ready yet' : "I'm ready"}
                 </button>
               )}
-              {!isCreator && <button className="link" disabled={busy} onClick={() => act('POST', '/leave')}>Leave match</button>}
+              {!isCreator && <button className="link" aria-disabled={busy} onClick={() => act('POST', '/leave')}>Leave match</button>}
             </>
           )}
           <p className="muted">
@@ -152,10 +157,10 @@ function MatchView({ id }: { id: number }) {
             players={match.participants.filter((p) => p.team === team)}
             events={events}
             inLobby={inLobby}
-            onScore={isCreator && match.status === 'LIVE' && !busy
+            busy={busy}
+            onScore={isCreator && match.status === 'LIVE'
               ? (player, points) => act('POST', '/score', { player, points })
               : undefined}
-            showControls={isCreator && match.status === 'LIVE'}
           />
         ))}
       </div>
@@ -167,17 +172,24 @@ function MatchView({ id }: { id: number }) {
         <section className="creator-actions" aria-label="Match controls">
           {match.status === 'LIVE' && (
             <>
-              <button disabled={busy || events.length === 0} onClick={() => act('DELETE', '/score/last')}>Undo last basket</button>
+              <button
+                aria-disabled={busy}
+                disabled={events.length === 0}
+                onKeyDown={ignoreHeldKey}
+                onClick={() => act('DELETE', '/score/last')}
+              >
+                Undo last basket
+              </button>
               <button
                 className="primary"
-                disabled={busy}
+                aria-disabled={busy}
                 onClick={() => confirm('Finish the match and update everyone\'s statistics?') && act('POST', '/finish')}
               >
                 Finish match
               </button>
             </>
           )}
-          <button className="link" disabled={busy} onClick={() => confirm('Cancel this match for everyone?') && act('POST', '/cancel')}>
+          <button className="link" aria-disabled={busy} onClick={() => confirm('Cancel this match for everyone?') && act('POST', '/cancel')}>
             Cancel match
           </button>
         </section>
@@ -205,16 +217,22 @@ function MatchView({ id }: { id: number }) {
   );
 }
 
+/** Holding Enter down would otherwise add or undo one basket after another. */
+function ignoreHeldKey(event: KeyboardEvent) {
+  if (event.repeat && event.key === 'Enter') event.preventDefault();
+}
+
 interface TeamListProps {
   team: Team;
   players: Participant[];
   events: ScoreEvent[];
   inLobby: boolean;
-  showControls: boolean;
+  busy: boolean;
+  /** Left out for people who do not keep the score. */
   onScore?: (player: string, points: number) => void;
 }
 
-function TeamList({ team, players, events, inLobby, showControls, onScore }: TeamListProps) {
+function TeamList({ team, players, events, inLobby, busy, onScore }: TeamListProps) {
   return (
     <section className={`panel team ${team.toLowerCase()}`} aria-label={`Team ${team}`}>
       <h2>Team {team}</h2>
@@ -225,15 +243,15 @@ function TeamList({ team, players, events, inLobby, showControls, onScore }: Tea
             <Link to={`/players/${player.username}`}>{player.username}</Link>
             {inLobby && player.ready && <span className="ready">Ready</span>}
             {!inLobby && <strong className="figure">{pointsOf(events, player.username)}</strong>}
-            {showControls && (
-              <span className="score-buttons">
+            {onScore && (
+              <span className="score-buttons" onKeyDown={ignoreHeldKey}>
                 {[1, 2, 3].map((points) => (
                   <button
                     key={points}
                     type="button"
-                    disabled={!onScore}
+                    aria-disabled={busy}
                     aria-label={`${player.username} plus ${points}`}
-                    onClick={() => onScore?.(player.username, points)}
+                    onClick={() => onScore(player.username, points)}
                   >
                     +{points}
                   </button>
