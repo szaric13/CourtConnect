@@ -46,7 +46,7 @@ export function CreateMatchPage() {
         <input name="court" maxLength={100} placeholder="Kalemegdan" required />
       </Field>
       <Field label="Date and time" error={fieldErrors.dateTime}>
-        <input name="dateTime" type="datetime-local" defaultValue={defaultDate()} required />
+        <input name="dateTime" type="datetime-local" max="2099-12-31T23:59" defaultValue={defaultDate()} required />
       </Field>
       <Field label="Players" hint="Including you, 2 to 20" error={fieldErrors.playersNeeded}>
         <input name="playersNeeded" type="number" min={2} max={20} defaultValue={10} required />

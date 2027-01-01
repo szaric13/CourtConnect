@@ -60,6 +60,18 @@ class ErrorHandlingIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void mistypedYearIsRejected() throws Exception {
+        String ana = register("ana");
+
+        for (String date : new String[]{"+20277-01-01T10:00:00Z", "+999999-01-01T10:00:00Z"}) {
+            post("/api/matches", ana, Map.of("court", "K", "dateTime", date,
+                    "playersNeeded", 4, "skillLevel", "BEGINNER"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Match date is too far in the future"));
+        }
+    }
+
+    @Test
     void unknownResourcesAreNotFound() throws Exception {
         String ana = register("ana");
 

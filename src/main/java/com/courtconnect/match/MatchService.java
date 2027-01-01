@@ -14,12 +14,16 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.function.BiConsumer;
 
 @Service
 @RequiredArgsConstructor
 public class MatchService {
+
+    /** Catches mistyped years such as 20277. */
+    private static final Instant LATEST_DATE = Instant.parse("2100-01-01T00:00:00Z");
 
     private final MatchRepository matchRepository;
     private final UserRepository userRepository;
@@ -29,6 +33,9 @@ public class MatchService {
 
     @Transactional
     public MatchResponse createMatch(MatchCreateRequest request, String username) {
+        if (!request.getDateTime().isBefore(LATEST_DATE)) {
+            throw ApiException.badRequest("Match date is too far in the future");
+        }
         Match match = matchRepository.save(new Match(findUser(username), request.getCourt().strip(),
                 request.getDateTime(), request.getPlayersNeeded(), request.getSkillLevel()));
         return MatchMapper.toResponse(match);
